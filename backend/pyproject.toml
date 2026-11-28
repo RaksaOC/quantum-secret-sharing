@@ -16,7 +16,16 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.3", "httpx>=0.27", "ruff>=0.7"]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.27",
+    "ruff>=0.7",
+    "jupyterlab>=4.6.6",
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+    "pylatexenc>=2.11",
+    "pandas>=3.1.1",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
