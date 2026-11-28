@@ -5,11 +5,12 @@ import { SiteFooter } from "@/components/ui/SiteFooter";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { Stepper } from "@/components/ui/Stepper";
 import ui from "@/components/ui/primitives/primitives.module.css";
-import { cx } from "@/lib/cx";
+import { techFor } from "@/lib/demo/layers";
 import { STEPS, useVault } from "@/lib/demo/useVault";
 import { DistributeStep } from "../DistributeStep";
 import { EncryptStep } from "../EncryptStep";
 import { FileStep } from "../FileStep";
+import { LayerChips } from "../LayerChips";
 import { ReconstructStep } from "../ReconstructStep";
 import { SharesStep } from "../SharesStep";
 import { StepNav } from "../StepNav";
@@ -20,17 +21,16 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 const INTRO: { title: string; lead: string }[] = [
   { title: "Upload a PDF", lead: "The confidential document to put in the vault." },
-  { title: "Encrypt the PDF", lead: "A random 256-bit key K locks the file with AES-256-GCM." },
-  { title: "Distribute the key", lead: "GHZ-based quantum secret sharing gives each participant a share of K, and test rounds catch eavesdroppers." },
+  { title: "Encrypt the PDF", lead: "A random 256-bit key K, drawn from the quantum random number generator, locks the file with AES-256-GCM." },
+  { title: "Distribute the key", lead: "Watch the GHZ rounds one by one: which are kept, which become tests, and how a mismatched test exposes a spy." },
   { title: "Each participant's share", lead: "One classical share each. No single share is enough to rebuild K." },
-  { title: "Reconstruct the key", lead: "The participants combine their shares to recover K." },
-  { title: "Unlock the PDF", lead: "The rebuilt key decrypts the document, ready to preview or download." },
+  { title: "Reconstruct the key", lead: "The participants send their shares back, sealed with ML-KEM, and combine them to recover K." },
+  { title: "Unlock the PDF", lead: "The rebuilt key decrypts the document, ready to preview or download. Every attempt is logged." },
 ];
 
 export function VaultApp() {
   const vault = useVault();
   const { step, go } = vault;
-  const kind = STEPS[step].kind;
 
   return (
     <MotionConfig reducedMotion="user" transition={{ duration: 0.4, ease: EASE }}>
@@ -54,7 +54,7 @@ export function VaultApp() {
               transition={{ duration: 0.3 }}
             >
               <div className={styles.stepHead}>
-                <span className={cx(styles.kind, kind === "quantum" && styles.quantum)}>{kind === "quantum" ? "Quantum" : "Classical"}</span>
+                <LayerChips techs={techFor(step, vault.cfg.rule)} />
                 <h2>{INTRO[step].title}</h2>
                 <p>{INTRO[step].lead}</p>
               </div>

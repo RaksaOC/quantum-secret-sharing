@@ -6,7 +6,7 @@ import { DEFAULT_CONFIG, withChannel, type Channel } from "./participants";
 import { distribute, type Distribution } from "./protocol";
 import type { VaultConfig, VaultFile } from "./types";
 
-/** The six steps of the vault. Only "Distribute key" is quantum; the rest is classical. */
+/** The six steps of the vault. What runs behind each one (quantum, post-quantum, classical) is in layers.ts. */
 export const STEPS = [
   { label: "Upload PDF", kind: "classical" },
   { label: "Encrypt", kind: "classical" },

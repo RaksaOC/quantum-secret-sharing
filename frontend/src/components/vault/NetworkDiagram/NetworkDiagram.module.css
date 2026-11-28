@@ -66,3 +66,43 @@
   font-size: 12px;
   font-family: var(--f-body);
 }
+.eve circle:first-child {
+  transition: filter 0.2s;
+}
+.eveHit circle:first-child {
+  filter: drop-shadow(0 0 8px var(--bad));
+}
+.badges text {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dim {
+  opacity: 0.45;
+}
+.chipX {
+  fill: var(--faint);
+}
+.chipXText {
+  fill: var(--ink);
+}
+.chipY {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+.chipYText {
+  fill: var(--accent-text);
+}
+.bit {
+  fill: var(--bg);
+  stroke: var(--line);
+}
+.bitBad {
+  fill: color-mix(in srgb, var(--bad) 18%, var(--bg));
+  stroke: var(--bad);
+  stroke-width: 1.5;
+}
+.bitText {
+  fill: var(--ink);
+}

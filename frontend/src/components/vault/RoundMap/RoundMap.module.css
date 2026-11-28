@@ -1,0 +1,53 @@
+.wrap {
+  display: grid;
+  gap: 10px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(64, minmax(0, 1fr));
+  gap: 1px;
+  cursor: pointer;
+}
+.cell {
+  aspect-ratio: 1;
+  border-radius: 1.5px;
+}
+.empty {
+  box-shadow: inset 0 0 0 1px var(--faint);
+}
+.key {
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.ok {
+  background: var(--ok);
+}
+.bad {
+  background: var(--bad);
+}
+.drop {
+  background: color-mix(in srgb, var(--muted) 28%, transparent);
+}
+.current {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  position: relative;
+  z-index: 1;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-mono);
+}
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}

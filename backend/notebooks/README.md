@@ -2,12 +2,12 @@
 
 | Module | Notebook | Owner | Builds |
 |---|---|---|---|
-| 1 | `01_quantum_foundations.ipynb` | Person 1 | GHZ, teaching mode, conventions, shared helpers |
+| 1 | `01_quantum_foundations.ipynb` | Person 1 | GHZ, teaching mode, the QRNG, conventions, shared helpers |
 | 2 | `02_hbb_protocol.ipynb` | Person 2 | bases, parity rule, rounds, sifting, key and shares, `run_protocol` |
 | 3 | `03_security_verification.ipynb` | Person 3 | intercept-and-resend, Mermin S, the accept/abort rule |
 | 4 | `04_noise_reliability.ipynb` | Person 4 | noise models, mitigation (readout, ZNE), the bit-flip code |
 | 5 | `05_classical_pqc.ipynb` | Person 5 | AES-256-GCM, XOR, Shamir, ML-KEM-768, protected shares, the vault |
-| 6 | `06_qrng_evaluation.ipynb` | Person 6 | the QRNG, then correctness, security, noise, performance, comparisons, H1–H12 |
+| 6 | `06_qrng_evaluation.ipynb` | Person 6 | randomness tests, correctness, security, noise, performance, comparisons, H1–H12 |
 
 ## How the modules connect
 
@@ -15,7 +15,7 @@
 1 Foundations ──► 2 HBB protocol ──► 3 Security & verification ─┐
                                  └─► 4 Noise & reliability ─────┤
 5 Classical crypto & PQC ───────────────────────────────────────┤
-6 QRNG ──► (the random source for 2, 3, 5)      6 Evaluation ◄──┘
+1 QRNG ──► (the random source for 2, 3, 5)      6 Evaluation ◄──┘
 ```
 
 ## Each notebook
@@ -30,7 +30,7 @@
 Every notebook starts with the same setup cell. It defines:
 - `use("02_hbb_protocol", …)`: runs only the **`# export` cells** of those notebooks, so you get their functions without their experiments.
   Keep your `# export` cells to definitions only.
-- `new_rng(seed)`: the project's one random source. It returns Module 6's `QuantumRandom` once that works, and Python's
+- `new_rng(seed)`: the project's one random source. It returns Module 1's `QuantumRandom` once that works, and Python's
   `random.Random` as a stand-in before then, so nobody is blocked.
 
 Work in parallel: each module's early sections need little or nothing from the others (Module 3 tests Mermin on hand-made
