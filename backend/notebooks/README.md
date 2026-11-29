@@ -42,3 +42,33 @@ rounds; Module 5 runs without any quantum module until the vault). The full runs
 cd backend
 uv run jupyter lab        # open notebooks/
 ```
+
+## Run Module 6
+
+Run from `backend/notebooks` in the Git checkout. Module 6 reads the pinned
+Module 1–3 notebook exports from Git objects, so the current branch's other
+notebooks can stay as they are. A shallow checkout may need to fetch the
+upstream branches first.
+
+```powershell
+cd backend/notebooks
+$env:OMP_NUM_THREADS = "1"
+$env:QSS_EVAL_MODE = "quick"
+uv run --with scipy --with nbconvert python -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=900 --output-dir=out/module6-quick --output=06_qrng_evaluation.executed.ipynb 06_qrng_evaluation.ipynb
+$env:QSS_EVAL_MODE = "full"
+uv run --with scipy --with nbconvert python -m nbconvert --to notebook --execute --ExecutePreprocessor.timeout=900 --output-dir=out/module6-full --output=06_qrng_evaluation.executed.ipynb 06_qrng_evaluation.ipynb
+```
+
+If the project packages, SciPy, and nbconvert are already installed in the
+active environment, start the commands at `python -m nbconvert`. Each execution
+starts a fresh kernel and reruns the regression checks. Full mode runs the
+benchmarks, 20 security seeds, 20 randomness samples per source, and five noise
+seeds. The executed notebook, trial CSVs, summaries, plots, and hypothesis table
+are written under `out/module6-full`. Start with `hypotheses.csv`,
+`provenance.csv`, and `environment.csv`.
+
+By default, Modules 4 and 5 come from the reviewed scaffold commit. You can set
+`QSS_MODULE4_REF` or `QSS_MODULE5_REF` to a locally available implemented commit or
+ref to rerun with newer exports. The notebook records the resolved commits and
+the exact missing functions for pending measurements. `os.urandom` samples,
+cryptographic library randomness, and wall-clock timings vary between runs.
