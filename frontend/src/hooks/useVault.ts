@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { makeShares, makeVaultKey, reconstruct, type ReconstructResult, type Share, type VaultKey } from "./keys";
-import { DEFAULT_CONFIG, withChannel, type Channel } from "./participants";
-import { distribute, type Distribution } from "./protocol";
-import type { VaultConfig, VaultFile } from "./types";
+import { useRef, useState } from "react";
+import { DEFAULT_CONFIG, withChannel, type Channel } from "@/domain/participants";
+import type { Distribution } from "@/domain/protocol";
+import type { ReconstructResult, Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
+import { services } from "@/services";
+import { errorMessage } from "@/services/ports";
 
-/** The six steps of the vault. What runs behind each one (quantum, post-quantum, classical) is in layers.ts. */
+export type Busy = "encrypt" | "distribute" | "combine" | "unlock";
+
+/** The six steps of the vault. What runs behind each one (quantum, post-quantum, classical) is in domain/layers.ts. */
 export const STEPS = [
   { label: "Upload PDF", kind: "classical" },
   { label: "Encrypt", kind: "classical" },
@@ -26,15 +29,41 @@ export function useVault() {
   const [shares, setShares] = useState<Share[] | null>(null);
   const [present, setPresent] = useState<string[]>(DEFAULT_CONFIG.holders.map((h) => h.id));
   const [result, setResult] = useState<ReconstructResult | null>(null);
-  const [unlocked, setUnlocked] = useState(false);
-  const [seed, setSeed] = useState(7);
+  const [opened, setOpened] = useState<VaultFile | null>(null);
+  const [busy, setBusy] = useState<Busy | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const call = useRef(0);
+
+  /** Drops the answer of a call that is still running. */
+  const cancel = () => {
+    call.current += 1;
+    setBusy(null);
+    setError(null);
+  };
+
+  /** One service call at a time; null when it failed or was cancelled. */
+  const run = async <T>(what: Busy, send: () => Promise<T>): Promise<T | null> => {
+    const id = ++call.current;
+    setBusy(what);
+    setError(null);
+    try {
+      const value = await send();
+      return id === call.current ? value : null;
+    } catch (e) {
+      if (id === call.current) setError(errorMessage(e));
+      return null;
+    } finally {
+      if (id === call.current) setBusy(null);
+    }
+  };
 
   /** Changing an earlier step throws away everything after it. */
   const clearDistribution = () => {
+    cancel();
     setDist(null);
     setShares(null);
     setResult(null);
-    setUnlocked(false);
+    setOpened(null);
   };
 
   const setFile = (f: VaultFile | null) => {
@@ -43,11 +72,11 @@ export function useVault() {
     clearDistribution();
   };
 
-  const encrypt = () => {
-    const next = seed + 1;
-    setSeed(next);
-    setVkey(makeVaultKey(next));
+  const encrypt = async () => {
+    if (!file) return;
     clearDistribution();
+    const key = await run("encrypt", () => services.vault.create(file));
+    if (key) setVkey(key);
   };
 
   const setCfg = (patch: Partial<VaultConfig>) => {
@@ -61,25 +90,38 @@ export function useVault() {
 
   const setChannel = (ch: Channel) => setCfg(withChannel(cfg, ch));
 
-  /** Run the (simulated) GHZ protocol. Shares only exist if the error rate passed. */
-  const distributeKey = () => {
-    if (!vkey) return;
-    const next = seed + 1;
-    setSeed(next);
-    const d = distribute(cfg, next);
-    setDist(d);
-    setShares(d.aborted ? null : makeShares(cfg, vkey.key, next));
-    setResult(null);
-    setUnlocked(false);
+  /** True when the run finished, accepted or aborted. Shares only exist if it was accepted. */
+  const distributeKey = async (): Promise<boolean> => {
+    if (!vkey) return false;
+    clearDistribution();
+    const out = await run("distribute", () => services.vault.distribute(vkey.id, cfg));
+    if (!out) return false;
+    setDist(out.distribution);
+    setShares(out.shares);
+    return true;
   };
 
   const togglePresent = (id: string) => {
+    cancel();
     setPresent((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
     setResult(null);
-    setUnlocked(false);
+    setOpened(null);
   };
 
-  const combine = () => vkey && shares && setResult(reconstruct(cfg, vkey.key, shares, present));
+  const combine = async () => {
+    if (!vkey || !shares) return;
+    setOpened(null);
+    const out = await run("combine", () => services.vault.reconstruct(vkey.id, present));
+    if (out) setResult(out);
+  };
+
+  const unlock = async (): Promise<boolean> => {
+    if (!vkey || !file) return false;
+    const blob = await run("unlock", () => services.vault.unlock(vkey.id));
+    if (!blob) return false;
+    setOpened({ name: file.name, size: blob.size, type: file.type, blob });
+    return true;
+  };
 
   /** Furthest step the user may open. */
   const reachable = !file ? 0 : !vkey ? 1 : !shares ? 2 : !result?.ok ? 4 : 5;
@@ -100,6 +142,7 @@ export function useVault() {
   };
 
   return {
+    source: services.source,
     step,
     go,
     reachable,
@@ -117,8 +160,11 @@ export function useVault() {
     togglePresent,
     result,
     combine,
-    unlocked,
-    unlock: () => setUnlocked(true),
+    opened,
+    unlocked: !!opened,
+    unlock,
+    busy,
+    error,
     restart,
   };
 }

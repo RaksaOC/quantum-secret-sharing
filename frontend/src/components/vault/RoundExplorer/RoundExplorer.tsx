@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
-import type { Round } from "@/lib/demo/protocol";
-import type { Holder } from "@/lib/demo/types";
+import type { Round } from "@/domain/protocol";
+import type { Holder } from "@/domain/vault";
 import { RESULT_AT } from "../NetworkDiagram";
 import styles from "./RoundExplorer.module.css";
 

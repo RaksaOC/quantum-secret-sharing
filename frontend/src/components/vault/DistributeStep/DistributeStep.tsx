@@ -4,8 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
-import { THRESHOLD, TOTAL_ROUNDS, summarise } from "@/lib/demo/protocol";
-import type { Vault } from "@/lib/demo/useVault";
+import { THRESHOLD, summarise } from "@/domain/protocol";
+import type { Vault } from "@/hooks/useVault";
 import { ErrorGauge } from "../ErrorGauge";
 import { NetworkDiagram, RESULT_AT } from "../NetworkDiagram";
 import { RoundExplorer } from "../RoundExplorer";
@@ -13,6 +13,8 @@ import { RoundMap } from "../RoundMap";
 import { StepNav } from "../StepNav";
 import { VaultSetup } from "../VaultSetup";
 import styles from "./DistributeStep.module.css";
+
+const TOTAL_ROUNDS = 1024;
 
 /** Rounds per second. Up to DETAIL_MAX each round plays stage by stage. */
 const SPEEDS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 25, 50, 100, 250];
@@ -114,7 +116,7 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                         e = mismatched tests ÷ tests = {seen.errors} ÷ {seen.checks || 0}
                       </code>
                     </p>
-                    {cfg.rule === "all" && seen.checks > 0 && (
+                    {seen.mermin && seen.checks > 0 && (
                       <p className={styles.eq} title="Mermin check: classical correlations can't go above the classical limit. A measuring spy pulls S down to it.">
                         <code>
                           Mermin S ≈ {seen.mermin.S.toFixed(1)} · quantum ≤ {seen.mermin.quantum}, classical ≤ {seen.mermin.classical}

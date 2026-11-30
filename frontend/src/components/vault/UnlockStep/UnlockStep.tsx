@@ -4,9 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
-import { fileSize } from "@/lib/demo/files";
-import { fingerprint } from "@/lib/demo/keys";
-import type { Vault } from "@/lib/demo/useVault";
+import { fileSize, fingerprint } from "@/domain/format";
+import type { Vault } from "@/hooks/useVault";
 import { FileIcon, FilePreview } from "../FilePreview";
 import styles from "./UnlockStep.module.css";
 

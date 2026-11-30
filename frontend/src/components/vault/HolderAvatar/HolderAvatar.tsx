@@ -1,5 +1,5 @@
-import { HOLDER_COLORS } from "@/lib/demo/participants";
-import type { Holder } from "@/lib/demo/types";
+import { HOLDER_COLORS } from "@/domain/participants";
+import type { Holder } from "@/domain/vault";
 import styles from "./HolderAvatar.module.css";
 
 export const holderColor = (holders: Holder[], id: string) =>

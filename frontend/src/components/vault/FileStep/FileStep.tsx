@@ -3,8 +3,9 @@
 import { useMemo, useRef, useState } from "react";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
-import { SAMPLE_FILES, fileKind, fileSize, fromFile } from "@/lib/demo/files";
-import type { VaultFile } from "@/lib/demo/types";
+import { SAMPLE_FILES, fromFile } from "@/data/shared/files";
+import { fileKind, fileSize } from "@/domain/format";
+import type { VaultFile } from "@/domain/vault";
 import { FileIcon } from "../FilePreview";
 import styles from "./FileStep.module.css";
 

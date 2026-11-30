@@ -1,5 +1,5 @@
 import { cx } from "@/lib/cx";
-import { LAYER_LABEL, type Tech } from "@/lib/demo/layers";
+import { LAYER_LABEL, type Tech } from "@/domain/layers";
 import styles from "./LayerChips.module.css";
 
 /** "Behind the scenes" for one vault step: each technology it uses, coloured by security layer. */
