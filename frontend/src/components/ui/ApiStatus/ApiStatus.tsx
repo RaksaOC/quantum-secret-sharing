@@ -1,6 +1,6 @@
 "use client";
 
-import { useHealth } from "@/lib/useHealth";
+import { useHealth } from "@/hooks/useHealth";
 import { cx } from "@/lib/cx";
 import styles from "./ApiStatus.module.css";
 
