@@ -17,14 +17,28 @@ from qiskit import QuantumCircuit
 
 def random_bases(n_qubits: int, rng: random.Random) -> list[str]:
     """Each party picks X or Y uniformly at random. Index 0 is the dealer."""
-    raise NotImplementedError("quantum.bases.random_bases")
+    return [rng.choice("XY") for _ in range(n_qubits)]
 
 
 def apply_measurement_bases(qc: QuantumCircuit, bases: list[str]) -> QuantumCircuit:
     """Rotate each qubit into its basis, then measure all."""
-    raise NotImplementedError("quantum.bases.apply_measurement_bases")
+    if len(bases) != qc.num_qubits:
+        raise ValueError(f"{len(bases)} bases for a {qc.num_qubits}-qubit circuit")
+    for q, b in enumerate(bases):
+        if b == "X":
+            qc.h(q)                  # H turns |+>, |-> into |0>, |1>
+        elif b == "Y":
+            qc.sdg(q)                # S† turns |+i>, |-i> into |+>, |-> …
+            qc.h(q)                  # … then H turns those into |0>, |1>
+        else:
+            raise ValueError(f"basis must be 'X' or 'Y', got {b!r}")
+    qc.measure_all()
+    return qc
 
 
 def expected_parity(bases: list[str]) -> int | None:
     """The XOR the results must have, or None for a dropped round (odd number of Y)."""
-    raise NotImplementedError("quantum.bases.expected_parity")
+    m = list(bases).count("Y")
+    if m % 2:
+        return None                  # odd m: the sign is ±i, which fixes no parity
+    return (m // 2) % 2              # m = 0, 4 → 0 · m = 2 → 1   (not m % 2)
