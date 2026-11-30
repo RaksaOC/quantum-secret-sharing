@@ -1,39 +1,30 @@
-"""Basis rotations applied just before a Z-basis measurement.
+"""Basis choice and the parity rule (Module 2).
 
-    X basis:  H
-    Y basis:  S^dagger then H
+    X basis:  H            Y basis:  S† then H
 
-For an (N+1)-qubit GHZ state measured in X/Y bases, the product of +/-1 outcomes is
-deterministic only when the number of Y bases is even:
+For an (N+1)-qubit GHZ state measured in X/Y, the XOR of everyone's result is fixed only
+when the number of Y bases m is even:
 
-    parity(results) == (number_of_Y / 2) mod 2
+    XOR(results) == (m / 2) mod 2
 
-Rounds with an odd number of Y's give uncorrelated results and are discarded in sifting.
+Rounds with odd m give uncorrelated results and are dropped in sifting.
 """
 
 import random
 
 from qiskit import QuantumCircuit
 
-from app.schemas.common import Basis
 
-
-def random_bases(n_qubits: int, rng: random.Random) -> list[Basis]:
+def random_bases(n_qubits: int, rng: random.Random) -> list[str]:
     """Each party picks X or Y uniformly at random. Index 0 is the dealer."""
-    return [rng.choice((Basis.X, Basis.Y)) for _ in range(n_qubits)]
+    raise NotImplementedError("quantum.bases.random_bases")
 
 
-def apply_measurement_bases(circuit: QuantumCircuit, bases: list[Basis]) -> QuantumCircuit:
-    """Append the rotation for each qubit's basis, then measure all.
-
-    TODO(quantum-core): X -> h(q); Y -> sdg(q), h(q); then measure_all().
-    """
+def apply_measurement_bases(qc: QuantumCircuit, bases: list[str]) -> QuantumCircuit:
+    """Rotate each qubit into its basis, then measure all."""
     raise NotImplementedError("quantum.bases.apply_measurement_bases")
 
 
-def expected_parity(bases: list[Basis]) -> int | None:
-    """Parity the results must have for a correlated round, or None if the round is discarded.
-
-    TODO(quantum-core): count Y; odd -> None; even -> (count // 2) % 2.
-    """
+def expected_parity(bases: list[str]) -> int | None:
+    """The XOR the results must have, or None for a dropped round (odd number of Y)."""
     raise NotImplementedError("quantum.bases.expected_parity")

@@ -1,4 +1,4 @@
-import type { Rule } from "./types";
+import type { Rule } from "./vault";
 
 /** The three security layers the backend combines. Each vault step names the ones it uses. */
 export type Layer = "quantum" | "post-quantum" | "classical";

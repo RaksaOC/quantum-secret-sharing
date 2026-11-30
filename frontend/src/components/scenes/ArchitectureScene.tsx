@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useHealth } from "@/lib/useHealth";
+import { useHealth } from "@/hooks/useHealth";
 import { cx } from "@/lib/cx";
 import s from "./scenes.module.css";
 
@@ -26,7 +26,7 @@ export function ArchitectureScene() {
           <>
             <span className={cx(s.chip, s.chipOk)}>Backend online</span>
             <span className={s.chip}>Qiskit {health.data.qiskit}</span>
-            <span className={s.chip}>Aer {health.data.qiskit_aer}</span>
+            <span className={s.chip}>Aer {health.data.qiskitAer}</span>
             <span className={s.chip}>cryptography {health.data.cryptography}</span>
           </>
         ) : (

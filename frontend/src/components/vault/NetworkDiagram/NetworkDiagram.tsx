@@ -1,8 +1,8 @@
 "use client";
 
 import { cx } from "@/lib/cx";
-import type { Round } from "@/lib/demo/protocol";
-import type { Holder } from "@/lib/demo/types";
+import type { Round } from "@/domain/protocol";
+import type { Holder } from "@/domain/vault";
 import { holderColor } from "../HolderAvatar";
 import styles from "./NetworkDiagram.module.css";
 

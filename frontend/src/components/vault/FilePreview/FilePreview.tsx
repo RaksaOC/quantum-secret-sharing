@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
-import { fileSize, type FileKind } from "@/lib/demo/files";
-import type { VaultFile } from "@/lib/demo/types";
+import { fileSize, type FileKind } from "@/domain/format";
+import type { VaultFile } from "@/domain/vault";
 import styles from "./FilePreview.module.css";
 
 const KIND_LABEL: Record<FileKind, string> = { pdf: "PDF", csv: "CSV", text: "TXT", image: "IMG", other: "FILE" };
