@@ -1,8 +1,8 @@
 "use client";
 
 import { cx } from "@/lib/cx";
-import type { Round } from "@/lib/demo/protocol";
-import type { Holder } from "@/lib/demo/types";
+import type { Round } from "@/domain/protocol";
+import type { Holder } from "@/domain/vault";
 import { holderColor } from "../HolderAvatar";
 import styles from "./NetworkDiagram.module.css";
 
@@ -27,35 +27,47 @@ interface Props {
 /**
  * Dealer at the top, holders below. While `live`, qubits travel down every link (one GHZ state
  * per round sends one qubit to each holder). A tapped link shows Eve sitting on it. With a `round`,
- * one qubit flies down each link, then everyone's basis and result appear next to them.
+ * one qubit flies down each link in that round, then everyone's basis and result appear next to them.
+ * A link round (any-k mode) has only the vault and one holder; the other links fade.
  */
 export function NetworkDiagram({ holders, eve, live, failed, round, phase = 1 }: Props) {
   const n = holders.length;
   const pos = holders.map((_, i) => ({ x: n === 1 ? W / 2 : 70 + (i * (W - 140)) / (n - 1), y: 252 }));
   const eveAt = eve ? holders.findIndex((h) => h.id === eve) + 1 : 0;
+  /** Where person `who` (0 = the vault, i = holder i) sits in this round's bases and bits; −1 when not in it. */
+  const at = (who: number) => (round ? round.parties.indexOf(who) : -1);
+  const inRound = (who: number) => !round || at(who) >= 0;
+  const pairs = !!round && round.parties.length === 2 && n > 1;
   const fly = round && phase < FLY_END ? phase / FLY_END : null;
   const eveHit = !!round && eveAt > 0 && round.flipped === eveAt && phase >= FLY_END / 2;
-  const badges = (who: number) =>
-    round && phase >= FLY_END ? (
-      <Badges basis={round.bases[who]} bit={phase >= RESULT_AT ? round.bits[who] : null} bad={phase >= RESULT_AT && round.flipped === who} dim={!round.kept} />
+  const badges = (who: number) => {
+    const k = at(who);
+    return round && k >= 0 && phase >= FLY_END ? (
+      <Badges basis={round.bases[k]} bit={phase >= RESULT_AT ? round.bits[k] : null} bad={phase >= RESULT_AT && eveAt > 0 && round.flipped === eveAt && who === eveAt} dim={!round.kept} />
     ) : null;
+  };
 
   return (
-    <svg className={styles.svg} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The dealer sends one qubit of each GHZ state to every holder">
+    <svg
+      className={styles.svg}
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={pairs ? "The vault shares one entangled pair with each holder" : "The dealer sends one qubit of each GHZ state to every holder"}
+    >
       {holders.map((h, i) => {
         const p = pos[i];
         const tapped = eve === h.id;
         const path = `M${DEALER.x},${DEALER.y} L${p.x},${p.y}`;
         return (
           <g key={h.id}>
-            <path d={path} className={tapped ? styles.linkTapped : styles.link} />
+            <path d={path} className={tapped ? styles.linkTapped : styles.link} style={inRound(i + 1) ? undefined : { opacity: 0.25 }} />
             {live &&
               [0, 0.36, 0.72].map((d) => (
                 <circle key={d} r="5" className={styles.qubit} style={{ fill: holderColor(holders, h.id) }}>
                   <animateMotion dur="1.1s" begin={`${d + i * 0.05}s`} repeatCount="indefinite" path={path} />
                 </circle>
               ))}
-            {fly !== null && (
+            {fly !== null && inRound(i + 1) && (
               <circle
                 r="6"
                 className={styles.qubit}
@@ -95,7 +107,7 @@ export function NetworkDiagram({ holders, eve, live, failed, round, phase = 1 }:
           <path d="M-0.5 0h12m-3.5 0v4.5m-4-4.5v3.5" />
         </g>
         <text y="-36" textAnchor="middle">
-          Vault · makes GHZ states
+          {pairs ? "Vault · one entangled pair per holder" : "Vault · makes GHZ states"}
         </text>
         <g transform="translate(36,-20)">{badges(0)}</g>
       </g>

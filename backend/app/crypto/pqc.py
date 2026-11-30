@@ -27,6 +27,10 @@ class Envelope:
     sealed: aes.Sealed
     """The share under AES-GCM with the derived key L."""
 
+    @property
+    def size(self) -> int:
+        return len(self.ct) + len(self.sealed.nonce) + len(self.sealed.ciphertext)
+
 
 def generate_keypair() -> MLKEM768PrivateKey:
     """A fresh ML-KEM-768 key pair; .public_key() is the 1,184-byte encapsulation key."""

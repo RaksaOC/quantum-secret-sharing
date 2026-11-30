@@ -1,6 +1,6 @@
 import { memo, type MouseEvent } from "react";
 import { cx } from "@/lib/cx";
-import type { Round } from "@/lib/demo/protocol";
+import type { Round } from "@/domain/protocol";
 import { roundLabel } from "../RoundExplorer";
 import styles from "./RoundMap.module.css";
 

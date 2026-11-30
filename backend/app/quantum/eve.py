@@ -1,19 +1,25 @@
-"""Eve: intercept-and-resend on the channel that carries the participants' qubits.
+"""Eve: intercept-and-resend on the line to some holders (Module 3).
 
-She measures each intercepted qubit in a random X/Y basis and sends on a fresh qubit
-prepared in the state she observed. That breaks the GHZ correlation in about half of the
-rounds where her basis was wrong, which shows up as ~25% errors on check rounds.
+She measures each intercepted qubit in her own random X/Y basis and sends on what she saw.
+When her basis differs from the holder's, the GHZ link is broken for that round, which shows
+up as about 25% of check rounds breaking the parity rule.
 """
 
 import random
 
-from qiskit import QuantumCircuit
+from qiskit import ClassicalRegister, QuantumCircuit
 
 
-def intercept(circuit: QuantumCircuit, targets: list[int], rng: random.Random) -> QuantumCircuit:
-    """Insert Eve's measure-and-resend on the given qubits (mid-circuit measure + reset/prep).
+class InterceptResend:
+    """Pass to run_protocol(…, attack=InterceptResend(targets=(i,))) to put Eve on holder i's line."""
 
-    TODO(security): for each target pick X/Y, rotate, measure into an extra classical
-    register, then re-prepare that eigenstate. Owner: Man Arafat, Rith Seyhak.
-    """
-    raise NotImplementedError("quantum.eve.intercept")
+    def __init__(self, targets: tuple[int, ...] = (1,)):
+        raise NotImplementedError("quantum.eve.__init__")
+
+    def choose(self, rng: random.Random) -> tuple[str, ...]:
+        """Her own coin per target, per round."""
+        raise NotImplementedError("quantum.eve.choose")
+
+    def apply(self, qc: QuantumCircuit, choice: tuple[str, ...]) -> QuantumCircuit:
+        """Mid-circuit: rotate into her basis, measure into her register, rotate back (resend)."""
+        raise NotImplementedError("quantum.eve.apply")

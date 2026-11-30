@@ -3,9 +3,9 @@
 import { Segmented } from "@/components/ui/Segmented";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
-import { CHANNELS, EXTRA_HOLDERS, channelOf, type Channel } from "@/lib/demo/participants";
-import type { Rule } from "@/lib/demo/types";
-import type { Vault } from "@/lib/demo/useVault";
+import { CHANNELS, EXTRA_HOLDERS, channelOf, type Channel } from "@/domain/participants";
+import type { Rule } from "@/domain/vault";
+import type { Vault } from "@/hooks/useVault";
 import { HolderAvatar, holderColor } from "../HolderAvatar";
 import styles from "./VaultSetup.module.css";
 

@@ -1,4 +1,4 @@
-import type { Holder, VaultConfig } from "./types";
+import type { Holder, VaultConfig } from "./vault";
 
 /* Alice, Bob, Charlie… and Eve as the eavesdropper, as in most cryptography examples. */
 export const DEFAULT_HOLDERS: Holder[] = [
