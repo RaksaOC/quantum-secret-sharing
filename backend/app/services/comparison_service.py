@@ -5,9 +5,24 @@ from app.schemas.comparison import ComparisonRequest, ComparisonResponse, Scheme
 
 
 def compare(req: ComparisonRequest) -> ComparisonResponse:
-    """Module 6: the same hand-out three ways with Eve on the line.
-
-    xor / shamir: Eve copies the share bytes in transit; nothing changes, so nobody notices.
-    quantum:      measuring the qubits disturbs them; e ≈ 25% → abort, Eve gets nothing.
-    """
-    raise NotImplementedError("services.comparison_service.compare")
+    """The same split three ways: copying classical shares leaves no trace, measuring qubits does."""
+    outcomes = [
+        SchemeOutcome(scheme=scheme, eve_got_share=req.eve, detected=False)
+        for scheme in ("xor", "shamir")
+    ]
+    res = run_protocol(
+        req.n_participants,
+        attack=InterceptResend() if req.eve else None,
+        n_rounds=req.rounds,
+        seed=7,
+    )
+    detected = not verdict(res)["accept"]
+    outcomes.append(
+        SchemeOutcome(
+            scheme="quantum",
+            eve_got_share=req.eve and not detected,
+            detected=detected,
+            error_rate=res.error_rate,
+        )
+    )
+    return ComparisonResponse(outcomes=outcomes)

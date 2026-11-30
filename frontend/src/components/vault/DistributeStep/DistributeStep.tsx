@@ -4,9 +4,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
-import { THRESHOLD, TOTAL_ROUNDS, summarise } from "@/domain/protocol";
+import { THRESHOLD, summarise, type Distribution } from "@/domain/protocol";
+import type { VaultConfig } from "@/domain/vault";
 import type { Vault } from "@/hooks/useVault";
 import { ErrorGauge } from "../ErrorGauge";
+import { Facts, type Fact } from "../Facts";
 import { NetworkDiagram, RESULT_AT } from "../NetworkDiagram";
 import { RoundExplorer } from "../RoundExplorer";
 import { RoundMap } from "../RoundMap";
@@ -21,10 +23,11 @@ const START_SPEED = 1; // 0.2 rounds/s: 5 s per round, 1 s per stage
 
 const speedText = (s: number) => (s < 1 ? `${1 / s} s per round` : `${s} round${s === 1 ? "" : "s"} / s`);
 
-/** Step 3 (quantum): play the (simulated) GHZ secret-sharing rounds one by one and check the test rounds for a spy. */
+/** Step 3 (quantum): play the GHZ secret-sharing rounds one by one and check the test rounds for a spy. */
 export function DistributeStep({ vault }: { vault: Vault }) {
   const { cfg, dist } = vault;
-  const [pos, setPos] = useState(dist ? TOTAL_ROUNDS : 0); // rounds played, fractional part = progress through the current round
+  const total = dist?.rounds.length ?? 0;
+  const [pos, setPos] = useState(total); // rounds played, fractional part = progress through the current round
   const [playing, setPlaying] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(START_SPEED);
   const [finished, setFinished] = useState(!!dist);
@@ -47,47 +50,56 @@ export function DistributeStep({ vault }: { vault: Vault }) {
     const tick = (now: number) => {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      setPos((p) => Math.min(TOTAL_ROUNDS, p + dt * speedRef.current));
+      setPos((p) => Math.min(total, p + dt * speedRef.current));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, total]);
 
-  const cur = Math.min(TOTAL_ROUNDS - 1, Math.floor(pos));
-  const detailed = playing && speed <= DETAIL_MAX && pos < TOTAL_ROUNDS;
+  const cur = Math.max(0, Math.min(total - 1, Math.floor(pos)));
+  const detailed = playing && speed <= DETAIL_MAX && pos < total;
   const phase = detailed ? pos - Math.floor(pos) : 1;
   const counted = dist ? cur + (phase >= RESULT_AT ? 1 : 0) : 0;
-  const atEnd = counted >= TOTAL_ROUNDS;
+  const atEnd = !!dist && counted >= total;
 
   useEffect(() => {
-    if (pos >= TOTAL_ROUNDS) setPlaying(false);
+    if (dist && pos >= total) setPlaying(false);
     if (atEnd) setFinished(true);
-  }, [pos, atEnd]);
+  }, [dist, pos, total, atEnd]);
 
   const seen = useMemo(() => (dist ? summarise(dist.rounds.slice(0, counted), cfg) : null), [dist, counted, cfg]);
 
-  const start = () => {
-    vault.distributeKey();
+  const start = async () => {
+    if (!(await vault.distributeKey())) return;
     setPos(0);
     setFinished(false);
     setPlaying(true);
   };
-  const jump = useCallback((i: number) => {
-    setPlaying(false);
-    setPos(Math.max(0, Math.min(TOTAL_ROUNDS - 1, i)));
-  }, []);
+  const jump = useCallback(
+    (i: number) => {
+      setPlaying(false);
+      setPos(Math.max(0, Math.min(total - 1, i)));
+    },
+    [total],
+  );
   const toggle = () => {
     if (playing) return setPlaying(false);
-    setPos(atEnd ? 0 : phase >= 1 && pos > 0 ? Math.min(TOTAL_ROUNDS - 1, cur + 1) : pos);
+    setPos(atEnd ? 0 : phase >= 1 && pos > 0 ? Math.min(total - 1, cur + 1) : pos);
     setPlaying(true);
   };
   const skip = () => {
     setPlaying(false);
-    setPos(TOTAL_ROUNDS);
+    setPos(total);
   };
 
   const round = dist?.rounds[cur] ?? null;
+  const busy = vault.busy === "distribute";
+  const link = seen?.worstLink ?? null;
+  const linkName = link && (cfg.holders[link.holder - 1]?.name || "a holder");
+  const tests = link ?? { checks: seen?.checks ?? 0, errors: seen?.errors ?? 0 };
+  const rate = tests.checks ? tests.errors / tests.checks : 0;
+  const undelivered = !!dist?.run?.links?.some((l) => l.accepted && !l.delivered);
 
   return (
     <>
@@ -104,14 +116,14 @@ export function DistributeStep({ vault }: { vault: Vault }) {
           {dist && seen ? (
             <div className={styles.live}>
                     <div className={styles.stats}>
-                      <Stat label="Rounds" value={`${counted}`} sub={`of ${TOTAL_ROUNDS}`} />
+                      <Stat label="Rounds" value={`${counted}`} sub={`of ${total}`} />
                       <Stat label="Kept" value={`${seen.kept}`} sub="even Y count" />
                       <Stat label="Tests" value={`${seen.checks}`} sub={`${seen.errors} mismatched`} />
                     </div>
-                    <ErrorGauge rate={seen.errorRate} checks={seen.checks} />
+                    <ErrorGauge rate={rate} checks={tests.checks} />
                     <p className={styles.eq}>
                       <code>
-                        e = mismatched tests ÷ tests = {seen.errors} ÷ {seen.checks || 0}
+                        e{linkName && ` on ${linkName}'s link`} = mismatched tests ÷ tests = {tests.errors} ÷ {tests.checks}
                       </code>
                     </p>
                     {cfg.rule === "all" && seen.checks > 0 && (
@@ -173,7 +185,7 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                       <button className={cx(ui.btn, ui.primary)} onClick={() => vault.setChannel("normal")}>
                         Remove the spy
                       </button>
-                      <button className={cx(ui.btn, ui.ghost)} onClick={start}>
+                      <button className={cx(ui.btn, ui.ghost)} onClick={start} disabled={busy}>
                         Try again
                       </button>
                     </div>
@@ -183,13 +195,16 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                   <>
                     <b>Too noisy to trust · aborted</b>
                     <p>
-                      e = {(dist.errorRate * 100).toFixed(1)}%, over {THRESHOLD * 100}%. Noise and a spy look the same, so the protocol plays safe and aborts.
+                      e = {(dist.errorRate * 100).toFixed(1)}%.{" "}
+                      {undelivered
+                        ? "The test passed, but noise left the two ends of a link with different keys, so a share can't be delivered."
+                        : `Over ${THRESHOLD * 100}%. Noise and a spy look the same, so the protocol plays safe and aborts.`}
                     </p>
                     <div className={styles.actions}>
                       <button className={cx(ui.btn, ui.primary)} onClick={() => vault.setChannel("normal")}>
                         Use a clean channel
                       </button>
-                      <button className={cx(ui.btn, ui.ghost)} onClick={start}>
+                      <button className={cx(ui.btn, ui.ghost)} onClick={start} disabled={busy}>
                         Try again
                       </button>
                     </div>
@@ -198,11 +213,12 @@ export function DistributeStep({ vault }: { vault: Vault }) {
               </motion.div>
             )}
           </AnimatePresence>
+          {atEnd && dist && <Facts items={distributionFacts(dist, cfg)} />}
           {!dist ? (
             <div className={styles.intro}>
               <VaultSetup vault={vault} />
-              <button className={cx(ui.btn, ui.primary, styles.go)} onClick={start} disabled={cfg.holders.some((h) => !h.name.trim())}>
-                Distribute the key
+              <button className={cx(ui.btn, ui.primary, styles.go)} onClick={start} disabled={busy || cfg.holders.some((h) => !h.name.trim())}>
+                {!busy ? "Distribute the key" : vault.source === "api" ? "Running the rounds on Qiskit Aer…" : "Running the rounds…"}
               </button>
             </div>
           ) : (
@@ -216,7 +232,7 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                     <button className={cx(ui.btn, ui.ghost, styles.icon)} onClick={() => jump(cur - 1)} disabled={cur === 0} aria-label="Previous round">
                       ‹
                     </button>
-                    <button className={cx(ui.btn, ui.ghost, styles.icon)} onClick={() => jump(cur + 1)} disabled={cur >= TOTAL_ROUNDS - 1} aria-label="Next round">
+                    <button className={cx(ui.btn, ui.ghost, styles.icon)} onClick={() => jump(cur + 1)} disabled={cur >= total - 1} aria-label="Next round">
                       ›
                     </button>
                     <button className={cx(ui.textBtn, styles.skip)} onClick={skip} disabled={atEnd}>
@@ -226,9 +242,9 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                   <div className={styles.sliders}>
                     <label className={styles.slider}>
                       <span>
-                        Round <b>{cur + 1}</b> of {TOTAL_ROUNDS}
+                        Round <b>{cur + 1}</b> of {total}
                       </span>
-                      <input type="range" min={1} max={TOTAL_ROUNDS} value={cur + 1} onChange={(e) => jump(Number(e.target.value) - 1)} />
+                      <input type="range" min={1} max={total} value={cur + 1} onChange={(e) => jump(Number(e.target.value) - 1)} />
                     </label>
                     <label className={styles.slider}>
                       <span>
@@ -243,16 +259,52 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                       : "Too fast to show the stages. Pause, or click a square below, to see any round in full."}
                   </p>
                 </div>
-                {round && <RoundExplorer round={round} total={TOTAL_ROUNDS} holders={cfg.holders} eve={cfg.eve} phase={phase} />}
+                {round && <RoundExplorer round={round} total={total} holders={cfg.holders} eve={cfg.eve} phase={phase} />}
               </div>
             )
           )}
-
+          {vault.error && (
+            <p className={styles.error} role="alert">
+              {vault.error}
+            </p>
+          )}
         </section>
       </div>
       <StepNav onBack={() => vault.go(1)} next={() => vault.go(3)} nextLabel="See the shares" disabled={!finished || !vault.shares} />
     </>
   );
+}
+
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+function distributionFacts(dist: Distribution, cfg: VaultConfig): Fact[] {
+  const { run, mermin } = dist;
+  const all = cfg.rule === "all";
+  const n = cfg.holders.length;
+  const e = dist.errorRate;
+  const time = run ? `${(run.ms / 1000).toFixed(1)} s on Qiskit Aer` : "mock (no backend)";
+  const facts: Fact[] = [
+    { label: all ? "GHZ state" : "Quantum links", value: `${all ? `${run?.nQubits ?? n + 1} qubits` : `${n} links`} · ${time}`, tone: "quantum" },
+    { label: !dist.worstLink ? "Error rate e" : "Error rate e · worst link", value: `${pct(e)} · limit ${pct(THRESHOLD)}`, tone: e > THRESHOLD ? "bad" : "ok" },
+  ];
+  if (all)
+    facts.push({
+      label: "Mermin S",
+      value: `${mermin.S.toFixed(2)} · classical ≤ ${mermin.classical}`,
+      tone: mermin.S > mermin.classical ? "quantum" : "bad",
+    });
+  for (const l of run?.links ?? []) {
+    const name = cfg.holders.find((h) => h.id === l.holderId)?.name || "Holder";
+    const differ = l.accepted && !l.delivered;
+    facts.push({
+      label: `${name}'s link`,
+      value: `e = ${pct(l.errorRate)}${differ ? " · keys differ" : ""}`,
+      tone: l.accepted && l.delivered ? "quantum" : "bad",
+    });
+  }
+  if (run?.mitigated)
+    facts.push({ label: "Mitigated · record only", value: `e = ${pct(run.mitigated.e)}${run.mitigated.S === null ? "" : ` · S = ${run.mitigated.S.toFixed(2)}`}` });
+  return facts;
 }
 
 function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {

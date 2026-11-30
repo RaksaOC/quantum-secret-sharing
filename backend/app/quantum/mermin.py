@@ -1,35 +1,50 @@
-"""Entanglement verification and the accept/abort rule (Module 3).
-
-Mermin value from the check rounds: for each basis combination with an even number of Y's,
-
-    term = (-1)^(m/2) · E,     E = 1 − 2 · P(XOR of results = 1)
-
-S = 2^(n−1) × the average term (= the plain sum once every combination was seen).
-Quantum maximum 2^(n−1); any classical (local hidden-variable) model is at most 2^⌊n/2⌋.
-
-Mermin S says the correlations are quantum; it does NOT by itself prove security. The
-abort decision uses both e and S, always on the raw (unmitigated) numbers.
-"""
+"""Mermin test on the check rounds, and the accept/abort rule."""
 
 from collections import defaultdict
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, TypedDict
 
 from app.core.config import get_settings
+
+if TYPE_CHECKING:
+    from app.quantum.hbb import HbbResult, RawRound
+
+
+class Verdict(TypedDict):
+    e: float
+    S: float
+    accept: bool
 
 
 def mermin_bounds(n: int) -> tuple[int, int]:
     """(quantum maximum, classical maximum) of S for n qubits."""
-    raise NotImplementedError("quantum.mermin.mermin_bounds")
+    return 2 ** (n - 1), 2 ** (n // 2)
 
 
-def mermin_value(rounds) -> float:
-    raise NotImplementedError("quantum.mermin.mermin_value")
+def mermin_value(rounds: "Sequence[RawRound]") -> float:
+    """S from kept rounds, averaged over the basis sets seen. 0.0 for no rounds."""
+    if not rounds:
+        return 0.0
+    by_bases = defaultdict(list)
+    for r in rounds:
+        by_bases[tuple(r.bases)].append(sum(r.results) % 2)
+    terms = []
+    for bases, xors in by_bases.items():
+        correlation = 1 - 2 * sum(xors) / len(xors)
+        terms.append((-1) ** (bases.count("Y") // 2) * correlation)
+    return 2 ** (len(rounds[0].bases) - 1) * sum(terms) / len(terms)
 
 
 def channel_ok(e: float, S: float, n: int, threshold: float | None = None) -> bool:
-    """Both tests must pass: few broken rules, and correlations above the classical bound."""
-    raise NotImplementedError("quantum.mermin.channel_ok")
+    """Accept only if e is within the threshold and S beats the classical maximum (n = 2: e only)."""
+    if threshold is None:
+        threshold = get_settings().abort_threshold
+    if e > threshold:
+        return False
+    quantum_max, classical_max = mermin_bounds(n)
+    return quantum_max == classical_max or S > classical_max
 
 
-def verdict(res, threshold: float | None = None) -> dict:
-    """e, S and accept/abort for one HbbResult."""
-    raise NotImplementedError("quantum.mermin.verdict")
+def verdict(res: "HbbResult", threshold: float | None = None) -> Verdict:
+    S = mermin_value(res.check)
+    return {"e": res.error_rate, "S": S, "accept": channel_ok(res.error_rate, S, res.n_qubits, threshold)}

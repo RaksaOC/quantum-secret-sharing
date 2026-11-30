@@ -1,9 +1,4 @@
-"""Eve: intercept-and-resend on the line to some holders (Module 3).
-
-She measures each intercepted qubit in her own random X/Y basis and sends on what she saw.
-When her basis differs from the holder's, the GHZ link is broken for that round, which shows
-up as about 25% of check rounds breaking the parity rule.
-"""
+"""Eve: intercept-and-resend on the channel that carries the participants' qubits."""
 
 import random
 
@@ -11,15 +6,23 @@ from qiskit import ClassicalRegister, QuantumCircuit
 
 
 class InterceptResend:
-    """Pass to run_protocol(…, attack=InterceptResend(targets=(i,))) to put Eve on holder i's line."""
+    """Measures each target qubit in a random X/Y basis and resends what she saw (qubit 1 = holder 1)."""
 
-    def __init__(self, targets: tuple[int, ...] = (1,)):
-        raise NotImplementedError("quantum.eve.__init__")
+    def __init__(self, targets: tuple[int, ...] = (1,)) -> None:
+        self.targets = tuple(targets)
 
     def choose(self, rng: random.Random) -> tuple[str, ...]:
-        """Her own coin per target, per round."""
-        raise NotImplementedError("quantum.eve.choose")
+        return tuple(rng.choice("XY") for _ in self.targets)
 
     def apply(self, qc: QuantumCircuit, choice: tuple[str, ...]) -> QuantumCircuit:
-        """Mid-circuit: rotate into her basis, measure into her register, rotate back (resend)."""
-        raise NotImplementedError("quantum.eve.apply")
+        reg = ClassicalRegister(len(self.targets), "eve")
+        qc.add_register(reg)
+        for k, (q, basis) in enumerate(zip(self.targets, choice, strict=True)):
+            if basis == "Y":
+                qc.sdg(q)
+            qc.h(q)
+            qc.measure(q, reg[k])
+            qc.h(q)
+            if basis == "Y":
+                qc.s(q)
+        return qc
