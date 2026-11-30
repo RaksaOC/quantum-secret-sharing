@@ -26,7 +26,14 @@ def build_teaching_circuit(n_qubits: int, secret_bit: int) -> QuantumCircuit:
 
     Only bitstrings whose XOR equals s can appear: each result alone is a fair coin.
     """
-    raise NotImplementedError("quantum.ghz.build_teaching_circuit")
+    assert secret_bit in (0, 1)
+    qc = build_ghz(n_qubits)
+    if secret_bit == 1:
+        qc.z(0)                      # (|0…0> − |1…1>)/√2: the secret is the sign
+    for q in range(n_qubits):
+        qc.h(q)                      # the H layer turns the sign into a parity
+    qc.measure_all()
+    return qc
 
 
 def bits_from_string(s: str, n: int) -> list[int]:
