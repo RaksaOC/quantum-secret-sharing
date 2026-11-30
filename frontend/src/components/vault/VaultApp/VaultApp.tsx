@@ -40,6 +40,11 @@ export function VaultApp() {
           <header className={styles.top}>
             <h1>Quantum Secret Sharing</h1>
           </header>
+          {vault.source === "mock" && (
+            <p className={styles.mockBanner}>
+              <strong>Mock mode.</strong> The vault uses simulated results in your browser.
+            </p>
+          )}
           <div id="vault-steps" className={styles.steps}>
             <Stepper steps={STEPS.map((s) => s.label)} current={step} reachable={vault.reachable} onGo={go} />
           </div>
