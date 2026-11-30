@@ -10,11 +10,13 @@ from qiskit import QuantumCircuit
 
 
 def build_ghz(n_qubits: int) -> QuantumCircuit:
-    """Return an n-qubit circuit (no measurements) that prepares |GHZ_n>.
-
-    TODO(quantum-core): H(0) then CNOT chain. Assert n_qubits >= 2.
-    """
-    raise NotImplementedError("quantum.ghz.build_ghz")
+    """Return an n-qubit circuit (no measurements) that prepares |GHZ_n>."""
+    assert n_qubits >= 2, "GHZ needs at least 2 qubits"
+    qc = QuantumCircuit(n_qubits)
+    qc.h(0)
+    for q in range(n_qubits - 1):
+        qc.cx(q, q + 1)
+    return qc
 
 
 def build_teaching_circuit(n_qubits: int, secret_bit: int) -> QuantumCircuit:

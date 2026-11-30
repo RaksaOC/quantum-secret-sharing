@@ -7,5 +7,6 @@ Security & noise (Man Arafat, Rith Seyhak).
     hbb.py        one HBB round and the full protocol loop
     sifting.py    keep even-Y rounds, pick check rounds, estimate error rate
     eve.py        intercept-and-resend eavesdropper
+    mermin.py     Mermin S and the accept/abort verdict
     noise.py      Aer noise models (extension d)
 """

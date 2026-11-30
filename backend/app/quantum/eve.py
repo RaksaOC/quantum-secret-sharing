@@ -1,19 +1,28 @@
-"""Eve: intercept-and-resend on the channel that carries the participants' qubits.
-
-She measures each intercepted qubit in a random X/Y basis and sends on a fresh qubit
-prepared in the state she observed. That breaks the GHZ correlation in about half of the
-rounds where her basis was wrong, which shows up as ~25% errors on check rounds.
-"""
+"""Eve: intercept-and-resend on the channel that carries the participants' qubits."""
 
 import random
 
-from qiskit import QuantumCircuit
+from qiskit import ClassicalRegister, QuantumCircuit
 
 
-def intercept(circuit: QuantumCircuit, targets: list[int], rng: random.Random) -> QuantumCircuit:
-    """Insert Eve's measure-and-resend on the given qubits (mid-circuit measure + reset/prep).
+class InterceptResend:
+    """Measures each target qubit in a random X/Y basis and resends what she saw (qubit 1 = holder 1)."""
 
-    TODO(security): for each target pick X/Y, rotate, measure into an extra classical
-    register, then re-prepare that eigenstate. Owner: Man Arafat, Rith Seyhak.
-    """
-    raise NotImplementedError("quantum.eve.intercept")
+    def __init__(self, targets: tuple[int, ...] = (1,)) -> None:
+        self.targets = tuple(targets)
+
+    def choose(self, rng: random.Random) -> tuple[str, ...]:
+        return tuple(rng.choice("XY") for _ in self.targets)
+
+    def apply(self, qc: QuantumCircuit, choice: tuple[str, ...]) -> QuantumCircuit:
+        reg = ClassicalRegister(len(self.targets), "eve")
+        qc.add_register(reg)
+        for k, (q, basis) in enumerate(zip(self.targets, choice, strict=True)):
+            if basis == "Y":
+                qc.sdg(q)
+            qc.h(q)
+            qc.measure(q, reg[k])
+            qc.h(q)
+            if basis == "Y":
+                qc.s(q)
+        return qc
