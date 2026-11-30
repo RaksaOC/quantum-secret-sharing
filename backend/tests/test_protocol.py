@@ -23,7 +23,8 @@ def test_shares_xor_to_key():
 
 
 def test_eve_pushes_error_rate_to_about_a_quarter():
+    from app.quantum.eve import InterceptResend
     from app.quantum.hbb import run_protocol
 
-    result = run_protocol(3, key_bits=128, check_fraction=0.5, eve=True, seed=7)
+    result = run_protocol(3, key_bits=128, check_fraction=0.5, attack=InterceptResend(), seed=7)
     assert 0.18 < result.error_rate < 0.32

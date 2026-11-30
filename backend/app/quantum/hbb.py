@@ -14,15 +14,19 @@ Protocol loop:
 """
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
-from app.schemas.common import Basis, NoiseConfig
+from qiskit_aer.noise import NoiseModel
+
+if TYPE_CHECKING:
+    from app.quantum.eve import InterceptResend
 
 
 @dataclass
 class RawRound:
     index: int
-    bases: list[Basis]
+    bases: list[str]
     results: list[int]
     """Dealer first, then participants. 0/1 measurement outcomes."""
 
@@ -31,45 +35,48 @@ class RawRound:
 class HbbResult:
     rounds: list[RawRound]
     key: bytes
+    mask: bytes
     shares: list[bytes]
-    sifted: int
+    kept: int
     check_rounds: int
+    key_rounds: int
     error_rate: float
+    check: list[RawRound] = field(default_factory=list, repr=False)
+    key_round_list: list[RawRound] = field(default_factory=list, repr=False)
+
+    @property
+    def n_qubits(self) -> int:
+        return len(self.rounds[0].bases)
 
 
-def run_round(
-    index: int,
+def run_rounds(
+    n_rounds: int,
     n_participants: int,
     rng: random.Random,
-    *,
-    eve: bool = False,
-    noise: NoiseConfig | None = None,
-) -> RawRound:
-    """Simulate one HBB round on Aer with shots=1.
+    noise_model: NoiseModel | None = None,
+    attack: "InterceptResend | None" = None,
+) -> list[RawRound]:
+    raise NotImplementedError("quantum.hbb.run_rounds")
 
-    TODO(quantum-core): build_ghz(N+1) -> [eve.intercept] -> random_bases ->
-    apply_measurement_bases -> run on get_simulator(noise) -> parse the single bitstring
-    (mind Qiskit's little-endian bit order).
-    """
-    raise NotImplementedError("quantum.hbb.run_round")
+
+def key_and_shares(
+    key_rounds: list[RawRound], n_participants: int, key: bytes
+) -> tuple[bytes, list[bytes]]:
+    raise NotImplementedError("quantum.hbb.key_and_shares")
 
 
 def run_protocol(
     n_participants: int,
     *,
-    key_bits: int,
-    check_fraction: float,
-    eve: bool = False,
-    noise: NoiseConfig | None = None,
+    key: bytes | None = None,
+    key_bits: int = 256,
+    check_fraction: float = 0.25,
+    attack: "InterceptResend | None" = None,
+    noise_model: NoiseModel | None = None,
+    rng: random.Random | None = None,
     seed: int | None = None,
+    n_rounds: int = 1024,
     max_rounds: int = 50_000,
 ) -> HbbResult:
-    """Run rounds until the key is full, then sift and estimate the error rate.
-
-    Performance tip: batch many rounds into one Aer job (one circuit per basis combination,
-    shots = how often that combination was drawn) instead of one job per round.
-
-    TODO(quantum-core): loop run_round -> sifting.sift -> sifting.split_check_rounds ->
-    sifting.error_rate -> pack bits into bytes (crypto.keys.bits_to_bytes).
-    """
+    """Run rounds until the key is full, then sift and estimate the error rate."""
     raise NotImplementedError("quantum.hbb.run_protocol")
