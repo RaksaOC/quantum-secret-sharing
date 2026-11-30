@@ -186,3 +186,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.error {
+  margin: 12px 0 0;
+  color: var(--bad);
+  font-size: 0.9rem;
+}
