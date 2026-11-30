@@ -58,7 +58,7 @@ export function FilePreview({ file, onClose }: { file: VaultFile; onClose: () =>
         <FileIcon kind="pdf" small />
         <div className={styles.meta}>
           <b>{file.name}</b>
-          <span>{fileSize(file.size)} · decrypted in this browser</span>
+          <span>{fileSize(file.size)} · unlocked PDF</span>
         </div>
         {url && (
           <a className={cx(ui.btn, ui.ghost)} href={url} download={file.name}>

@@ -6,11 +6,12 @@ import { cx } from "@/lib/cx";
 import { SAMPLE_FILES } from "@/data/shared/files";
 import { fileKind, fileSize, fromFile } from "@/domain/format";
 import type { VaultFile } from "@/domain/vault";
+import type { DataSource } from "@/services/ports";
 import { FileIcon } from "../FilePreview";
 import styles from "./FileStep.module.css";
 
 /** Step 1: the PDF to put in the vault. */
-export function FileStep({ file, onFile }: { file: VaultFile | null; onFile: (f: VaultFile | null) => void }) {
+export function FileStep({ file, onFile, source }: { file: VaultFile | null; onFile: (f: VaultFile | null) => void; source: DataSource }) {
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,8 +58,10 @@ export function FileStep({ file, onFile }: { file: VaultFile | null; onFile: (f:
               <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
             </svg>
           </span>
-          <strong>{drag ? "Drop it here" : "Upload a confidential PDF"}</strong>
-          <span className={styles.hint}>A contract, a report, board minutes. It stays in this browser.</span>
+          <strong>{drag ? "Drop it here" : "Choose a PDF"}</strong>
+          <span className={styles.hint}>
+            {source === "api" ? "Use a sample PDF or a test file. The file is sent to the server for encryption." : "The file stays in this browser in mock mode."}
+          </span>
           {error && <span className={styles.error}>{error}</span>}
         </button>
       )}

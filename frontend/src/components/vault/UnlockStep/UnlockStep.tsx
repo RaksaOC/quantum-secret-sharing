@@ -12,25 +12,21 @@ import styles from "./UnlockStep.module.css";
 
 /** Step 6 (classical): the rebuilt K decrypts the PDF (AES-256-GCM), which opens full screen. */
 export function UnlockStep({ vault }: { vault: Vault }) {
-  const { file, vkey, unlocked } = vault;
-  const [busy, setBusy] = useState(false);
+  const { file, vkey, opened } = vault;
+  const busy = vault.busy === "unlock";
   const [open, setOpen] = useState(false);
   if (!file || !vkey) return null;
 
-  const decrypt = () => {
-    setBusy(true);
-    setTimeout(() => {
-      vault.unlock();
-      setBusy(false);
-      setOpen(true);
-    }, 900);
+  const decrypt = async () => {
+    if (await vault.unlock()) setOpen(true);
   };
 
   const download = () => {
-    const url = URL.createObjectURL(file.blob);
+    if (!opened) return;
+    const url = URL.createObjectURL(opened.blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = file.name;
+    a.download = opened.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -41,10 +37,10 @@ export function UnlockStep({ vault }: { vault: Vault }) {
         <FileIcon kind="pdf" />
       </span>
       <div className={styles.meta}>
-        <b>{unlocked ? file.name : `${file.name}.locked`}</b>
-        <span>{unlocked ? `${fileSize(file.size)} · decrypted with key ${fingerprint(vkey.key)}` : `AES-256-GCM · rebuilt key ${fingerprint(vkey.key)}`}</span>
+        <b>{opened ? opened.name : `${file.name}.locked`}</b>
+        <span>{opened ? `${fileSize(opened.size)} · decrypted with key ${fingerprint(vkey.key)}` : `AES-256-GCM · rebuilt key ${fingerprint(vkey.key)}`}</span>
       </div>
-      {!unlocked ? (
+      {!opened ? (
         <button className={cx(ui.btn, ui.primary, styles.go)} onClick={decrypt} disabled={busy}>
           {busy ? "Decrypting…" : "Decrypt and open"}
         </button>
@@ -58,7 +54,8 @@ export function UnlockStep({ vault }: { vault: Vault }) {
           </button>
         </div>
       )}
-      <AnimatePresence>{open && <FilePreview file={file} onClose={() => setOpen(false)} />}</AnimatePresence>
+      {vault.error && <p role="alert">{vault.error}</p>}
+      <AnimatePresence>{open && opened && <FilePreview file={opened} onClose={() => setOpen(false)} />}</AnimatePresence>
     </section>
   );
 }

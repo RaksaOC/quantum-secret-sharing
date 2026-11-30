@@ -45,10 +45,9 @@ uv run jupyter lab        # open notebooks/
 
 ## Run Module 6
 
-Run from `backend/notebooks` in the Git checkout. Module 6 reads the pinned
-Module 1–3 notebook exports from Git objects, so the current branch's other
-notebooks can stay as they are. A shallow checkout may need to fetch the
-upstream branches first.
+Run from `backend/notebooks` in the Git checkout. Module 6 reads Modules 1–5
+from the pinned main commit and runs the vault policy regression against the
+checked-out backend. A shallow checkout may need to fetch the pinned commit.
 
 ```powershell
 cd backend/notebooks
@@ -67,8 +66,8 @@ seeds. The executed notebook, trial CSVs, summaries, plots, and hypothesis table
 are written under `out/module6-full`. Start with `hypotheses.csv`,
 `provenance.csv`, and `environment.csv`.
 
-By default, Modules 4 and 5 come from the reviewed scaffold commit. You can set
-`QSS_MODULE4_REF` or `QSS_MODULE5_REF` to a locally available implemented commit or
-ref to rerun with newer exports. The notebook records the resolved commits and
-the exact missing functions for pending measurements. `os.urandom` samples,
-cryptographic library randomness, and wall-clock timings vary between runs.
+Use `QSS_MODULE4_REF` or `QSS_MODULE5_REF` to test other locally available
+revisions. Set `QSS_EVAL_OUT` to choose a different parent directory for the CSV
+and figure output. The notebook records the resolved commits and reports missing
+functions for pending measurements. `os.urandom` samples, cryptographic library
+randomness, and wall-clock timings vary between runs.
