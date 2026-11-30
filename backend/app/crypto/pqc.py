@@ -1,12 +1,9 @@
-"""Post-quantum share delivery: ML-KEM-768 (NIST FIPS 203) + HKDF + AES-256-GCM (Module 5).
+"""ML-KEM-768 (NIST FIPS 203) share delivery, with an optional quantum link key mixed in.
 
-The sender encapsulates to the recipient's public key and gets a 32-byte shared secret ss
-plus a 1,088-byte ciphertext ct. Both sides derive
-
-    L = HKDF-SHA256(ss ‖ Q, info = vault | holder | ct)
-
-where Q is an optional quantum link key (from a 2-party HBB run). The share is sealed with
-AES-GCM under L, so reading it needs BOTH ML-KEM and the quantum link to be broken.
+The sender encapsulates to the recipient's public key, derives L = HKDF-SHA256(ss || q, info)
+and seals the share under AES-GCM with L. Only the ML-KEM ciphertext ct travels; ss never does.
+ML-KEM never reports a wrong ct or key (implicit rejection), so a mismatch shows up one step
+later, as an AES-GCM tag failure.
 """
 
 from dataclasses import dataclass
@@ -19,13 +16,16 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from app.crypto import aes
 
 
-@dataclass
+@dataclass(frozen=True)
 class Envelope:
     """A share sealed for one recipient. Safe to send or store."""
 
     x: int
+    """Which holder (also the Shamir x)."""
     ct: bytes
+    """The ML-KEM-768 ciphertext, 1,088 bytes."""
     sealed: aes.Sealed
+    """The share under AES-GCM with the derived key L."""
 
     @property
     def size(self) -> int:
@@ -33,23 +33,36 @@ class Envelope:
 
 
 def generate_keypair() -> MLKEM768PrivateKey:
-    raise NotImplementedError("crypto.pqc.generate_keypair")
+    """A fresh ML-KEM-768 key pair; .public_key() is the 1,184-byte encapsulation key."""
+    return MLKEM768PrivateKey.generate()
 
 
 def context(vault_id: str, x: int, ct: bytes = b"") -> bytes:
     """Binds a key or ciphertext to this vault, this holder and this ML-KEM exchange."""
-    raise NotImplementedError("crypto.pqc.context")
+    return b"qss|" + str(vault_id).encode() + b"|" + str(x).encode() + b"|" + ct
 
 
 def hybrid_key(ss: bytes, q: bytes, info: bytes) -> bytes:
     """32-byte key from the ML-KEM secret ss and an optional quantum link key q (b"" for ML-KEM only)."""
-    raise NotImplementedError("crypto.pqc.hybrid_key")
+    return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=info).derive(ss + q)
 
 
-def seal_share(x: int, y: bytes, recipient_ek: MLKEM768PublicKey, vault_id: str, q: bytes = b"") -> Envelope:
-    raise NotImplementedError("crypto.pqc.seal_share")
+def seal_share(
+    x: int, y: bytes, recipient_ek: MLKEM768PublicKey, vault_id: str, q: bytes = b""
+) -> Envelope:
+    """Sender: encapsulate to the recipient, derive L, seal the share. Fresh ss for every envelope."""
+    ss, ct = recipient_ek.encapsulate()
+    key = hybrid_key(ss, q, context(vault_id, x, ct))
+    return Envelope(x, ct, aes.encrypt(key, y, context(vault_id, x)))
 
 
-def open_share(env: Envelope, dk: MLKEM768PrivateKey, vault_id: str, q: bytes = b"") -> bytes | None:
-    """The share, or None if refused (wrong recipient, wrong vault, wrong link key)."""
-    raise NotImplementedError("crypto.pqc.open_share")
+def open_share(
+    env: Envelope, dk: MLKEM768PrivateKey, vault_id: str, q: bytes = b""
+) -> bytes | None:
+    """Recipient: decapsulate, rebuild L, open. None on a wrong person, vault or link key."""
+    ss = dk.decapsulate(env.ct)
+    key = hybrid_key(ss, q, context(vault_id, env.x, env.ct))
+    try:
+        return aes.decrypt(key, env.sealed, context(vault_id, env.x))
+    except InvalidTag:
+        return None
