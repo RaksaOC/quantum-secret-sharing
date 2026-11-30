@@ -6,6 +6,7 @@ client as-is; the services decide what is safe to return.
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from threading import Lock
 
 from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
 
@@ -48,6 +49,9 @@ class VaultSession:
     """The key the last accepted reconstruction produced."""
     audit: list[dict] = field(default_factory=list)
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    lock: Lock = field(default_factory=Lock, repr=False, compare=False)
 
     def log(self, event: str, **details) -> None:
-        self.audit.append({"time": datetime.now(UTC).strftime("%H:%M:%S"), "event": event, **details})
+        self.audit.append(
+            {"time": datetime.now(UTC).strftime("%H:%M:%S"), "event": event, **details}
+        )

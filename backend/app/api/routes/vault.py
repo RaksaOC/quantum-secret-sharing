@@ -22,29 +22,34 @@ Store = Annotated[SessionStore, Depends(get_session_store)]
 
 
 @router.post("/create", response_model=CreateResponse)
-async def create(store: Store, file: Annotated[UploadFile, File()]) -> CreateResponse:
+def create(store: Store, file: Annotated[UploadFile, File()]) -> CreateResponse:
     """Step 2: K from the QRNG, then AES-256-GCM over the uploaded file."""
-    raise NotImplementedError("api.routes.vault.create")
+    return vault_service.create(store, file.filename or "upload.pdf", file.file.read())
 
 
 @router.post("/{session_id}/distribute", response_model=DistributeResponse)
 def distribute(session_id: str, body: DistributeRequest, store: Store) -> DistributeResponse:
     """Step 3: GHZ/HBB (all N) or Shamir over hybrid ML-KEM + quantum links (any k), with check rounds."""
-    raise NotImplementedError("api.routes.vault.distribute")
+    return vault_service.distribute(store, session_id, body)
 
 
 @router.post("/{session_id}/reconstruct", response_model=ReconstructResponse)
 def reconstruct(session_id: str, body: ReconstructRequest, store: Store) -> ReconstructResponse:
     """Step 5: the present holders send their shares back sealed with ML-KEM; XOR or Shamir rebuilds a key."""
-    raise NotImplementedError("api.routes.vault.reconstruct")
+    return vault_service.reconstruct(store, session_id, body)
 
 
 @router.post("/{session_id}/unlock")
 def unlock(session_id: str, store: Store) -> Response:
     """Step 6: AES-GCM decrypt with the rebuilt key. Returns the original file bytes."""
-    raise NotImplementedError("api.routes.vault.unlock")
+    filename, data = vault_service.unlock(store, session_id)
+    return Response(
+        data,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(filename, safe='')}"},
+    )
 
 
 @router.get("/{session_id}/audit")
 def audit(session_id: str, store: Store) -> list[dict]:
-    raise NotImplementedError("api.routes.vault.audit")
+    return vault_service.audit(store, session_id)

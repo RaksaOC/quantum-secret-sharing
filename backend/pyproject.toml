@@ -11,7 +11,7 @@ dependencies = [
     "python-multipart>=0.0.12",
     "qiskit>=2.6.1",
     "qiskit-aer>=0.18.2",
-    "cryptography>=43",
+    "cryptography>=47",
     "numpy>=2.0",
 ]
 

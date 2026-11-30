@@ -4,25 +4,27 @@ Mitigated numbers are reported next to the raw ones, never instead: the abort de
 always uses the raw e and S, so mitigation can't hide a spy.
 """
 
-import numpy as np
-from qiskit import QuantumCircuit
-from qiskit_aer.noise import NoiseModel, pauli_error
 
-from app.quantum.simulator import get_simulator
-
-
-def calibrate_readout(noise_model, n_qubits: int = 4, shots: int = 4000, seed: int | None = None) -> float:
+def calibrate_readout(
+    noise_model, n_qubits: int = 4, shots: int = 4000, seed: int | None = None
+) -> float:
     """Estimate the readout flip rate r by preparing all-0 and all-1 and counting wrong bits."""
     raise NotImplementedError("quantum.mitigation.calibrate_readout")
 
 
 def mitigate_readout(e_raw: float, r: float, n: int) -> float:
     """Undo readout error r (per qubit, n qubits): E = 1 − 2e shrank by (1 − 2r)^n."""
-    raise NotImplementedError("quantum.mitigation.mitigate_readout")
+    return (1 - (1 - 2 * e_raw) / _readout_attenuation(r, n)) / 2
 
 
 def mitigate_mermin(S_raw: float, r: float, n: int) -> float:
-    raise NotImplementedError("quantum.mitigation.mitigate_mermin")
+    return S_raw / _readout_attenuation(r, n)
+
+
+def _readout_attenuation(r: float, n: int) -> float:
+    if not 0 <= r <= 1 or r == 0.5:
+        raise ValueError("Readout inversion needs r in [0, 1] with r different from 0.5")
+    return (1 - 2 * r) ** n
 
 
 def zne_extrapolate(scales, values, degree: int = 1) -> float:

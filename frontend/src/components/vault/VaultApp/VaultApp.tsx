@@ -20,7 +20,7 @@ import styles from "./VaultApp.module.css";
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 const INTRO: { title: string; lead: string }[] = [
-  { title: "Upload a PDF", lead: "The confidential document to put in the vault." },
+  { title: "Upload a PDF", lead: "Choose a sample or a test document for the vault." },
   { title: "Encrypt the PDF", lead: "A random 256-bit key K, drawn from the quantum random number generator, locks the file with AES-256-GCM." },
   { title: "Distribute the key", lead: "Watch the GHZ rounds one by one: which are kept, which become tests, and how a mismatched test exposes a spy." },
   { title: "Each participant's share", lead: "One classical share each. No single share is enough to rebuild K." },
@@ -66,7 +66,7 @@ export function VaultApp() {
 
               {step === 0 && (
                 <>
-                  <FileStep file={vault.file} onFile={vault.setFile} />
+                  <FileStep file={vault.file} onFile={vault.setFile} source={vault.source} />
                   <StepNav next={() => go(1)} disabled={!vault.file} />
                 </>
               )}

@@ -177,7 +177,6 @@ export function useVault() {
     result,
     combine,
     opened,
-    unlocked: !!opened, // old name, removed in the last step
     unlock,
     busy,
     error,

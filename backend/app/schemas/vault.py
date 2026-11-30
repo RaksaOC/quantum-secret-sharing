@@ -36,7 +36,7 @@ class HolderIn(BaseModel):
 class DistributeRequest(BaseModel):
     holders: list[HolderIn] = Field(min_length=2, max_length=6)
     rule: Literal["all", "threshold"] = "all"
-    k: int = Field(2, ge=2)
+    k: int = 2
     eve: str | None = Field(None, description="id of the holder whose line Eve taps")
     noise: Literal["none", "low", "high"] = "none"
     seed: int | None = Field(None, description="Seed the QRNG stream to repeat a run exactly")
