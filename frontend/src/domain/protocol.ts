@@ -69,9 +69,24 @@ export function summarise(rounds: Round[], cfg: VaultConfig): Distribution {
   return { rounds, kept, checks, errors, errorRate, aborted, reason: !aborted ? "ok" : cfg.eve ? "spy" : "noise", mermin: mermin(rounds, cfg), worstLink };
 }
 
-/** Link rounds (any-k mode): each link is checked on its own, so the worst one decides. */
-function worst(_rounds: Round[]): { holder: number; checks: number; errors: number } | null {
-  return null; // Module 2
+/** Link rounds (any-k mode): each link is checked on its own, so the worst one decides.
+    Null for GHZ rounds (everyone in every round), where all check rounds count together. */
+function worst(rounds: Round[]): { holder: number; checks: number; errors: number } | null {
+  if (rounds.length === 0 || rounds.some((r) => r.parties.length !== 2)) return null;
+  const links = new Map<number, { holder: number; checks: number; errors: number }>();
+  for (const r of rounds) {
+    const holder = r.parties[1];
+    const link = links.get(holder) ?? { holder, checks: 0, errors: 0 };
+    if (r.check) {
+      link.checks += 1;
+      if (r.error) link.errors += 1;
+    }
+    links.set(holder, link);
+  }
+  const rate = (l: { checks: number; errors: number }) => (l.checks ? l.errors / l.checks : 0);
+  let worstLink: { holder: number; checks: number; errors: number } | null = null;
+  for (const link of links.values()) if (!worstLink || rate(link) > rate(worstLink)) worstLink = link;
+  return worstLink;
 }
 
 /** Mermin S from the test rounds. Each kept basis combination contributes (−1)^(m/2) · E, with E = 1 − 2·P(XOR = 1).
