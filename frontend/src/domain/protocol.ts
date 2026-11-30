@@ -1,9 +1,7 @@
-/* FAKE HBB distribution for the demo. Nothing quantum runs here: the rounds are drawn from a
-   seeded random generator with the same statistics the real protocol (backend, Qiskit Aer)
-   produces, so the numbers and the spy/noise behaviour look right. */
-import { mulberry32 } from "@/lib/prng";
+/* The protocol's rules and the shapes the vault UI draws: rounds, the running tally, the verdict.
+   Pure: the rounds themselves come from a VaultService (Qiskit Aer, or the mock). */
 import { merminBounds } from "./layers";
-import type { Basis, Noise, VaultConfig } from "./types";
+import type { Basis, Noise, VaultConfig } from "./vault";
 
 /** Abort when more than 11% of check rounds disagree (the usual QKD bound). */
 export const THRESHOLD = 0.11;
@@ -21,14 +19,27 @@ export const SPY_ERROR = 0.25;
 
 export interface Round {
   index: number;
-  bases: Basis[]; // dealer first, then each holder
+  parties: number[]; // who took part (0 = vault): everyone for a GHZ round, [0, i] for a link round
+  bases: Basis[]; // one per party, in the order of `parties`
   yCount: number;
   kept: boolean; // even number of Y bases: the results are correlated and usable
   check: boolean; // kept round sacrificed to test for errors
   bits: number[]; // everyone's measurement result, dealer first
   parity: number; // kept rounds: what the XOR of all results must be, (Y count / 2) mod 2
-  flipped: number | null; // kept rounds: who had their result flipped on the way (Eve or noise), dealer = 0
+  flipped: number | null; // holder Eve disturbed in this round, if the break was hers
+  broken: boolean; // kept round whose XOR breaks the rule (visible to the simulator, even on key rounds)
   error: boolean | null; // only for check rounds
+}
+
+/** What the backend run reports beyond the rounds. */
+export interface RunInfo {
+  ms: number;
+  qrngJobs: number;
+  nQubits: number;
+  noise: { p: number; r: number };
+  mitigated: { e: number; S: number | null } | null;
+  links: { holderId: string; errorRate: number; accepted: boolean; delivered: boolean }[] | null;
+  maskHex: string | null;
 }
 
 export interface Distribution {
@@ -41,31 +52,10 @@ export interface Distribution {
   reason: "ok" | "spy" | "noise";
   /** Mermin value S estimated from the test rounds, and its quantum and classical maxima */
   mermin: { S: number; quantum: number; classical: number };
-}
-
-export function distribute(cfg: VaultConfig, seed: number): Distribution {
-  const rand = mulberry32(seed);
-  const parties = cfg.holders.length + 1;
-  const eveAt = cfg.eve ? cfg.holders.findIndex((h) => h.id === cfg.eve) + 1 : 0;
-  const p = Math.min(0.5, (cfg.eve ? SPY_ERROR : 0) + NOISE[cfg.noise].p);
-  const rounds: Round[] = Array.from({ length: TOTAL_ROUNDS }, (_, index) => {
-    const bases: Basis[] = Array.from({ length: parties }, () => (rand() < 0.5 ? "X" : "Y"));
-    const yCount = bases.filter((b) => b === "Y").length;
-    const kept = yCount % 2 === 0;
-    const check = kept && rand() < 0.25;
-    const parity = kept ? (yCount / 2) % 2 : 0;
-    const bits: number[] = Array.from({ length: parties }, () => (rand() < 0.5 ? 1 : 0));
-    let flipped: number | null = null;
-    if (kept) {
-      bits[parties - 1] ^= bits.reduce((a, b) => a ^ b, 0) ^ parity;
-      if (rand() < p) {
-        flipped = eveAt > 0 ? eveAt : 1 + Math.floor(rand() * cfg.holders.length);
-        bits[flipped] ^= 1;
-      }
-    }
-    return { index, bases, yCount, kept, check, bits, parity, flipped, error: check ? flipped !== null : null };
-  });
-  return summarise(rounds, cfg);
+  /** any-k mode: each holder has their own 2-qubit link; e is the worst link's */
+  worstLink: { holder: number; checks: number; errors: number } | null;
+  /** set when the rounds came from the backend */
+  run?: RunInfo;
 }
 
 /** Counts over the rounds seen so far (the UI calls this while the animation plays). */
@@ -73,9 +63,30 @@ export function summarise(rounds: Round[], cfg: VaultConfig): Distribution {
   const kept = rounds.filter((r) => r.kept).length;
   const checks = rounds.filter((r) => r.check).length;
   const errors = rounds.filter((r) => r.error).length;
-  const errorRate = checks ? errors / checks : 0;
+  const worstLink = worst(rounds);
+  const errorRate = worstLink ? (worstLink.checks ? worstLink.errors / worstLink.checks : 0) : checks ? errors / checks : 0;
   const aborted = errorRate > THRESHOLD;
-  return { rounds, kept, checks, errors, errorRate, aborted, reason: !aborted ? "ok" : cfg.eve ? "spy" : "noise", mermin: mermin(rounds, cfg) };
+  return { rounds, kept, checks, errors, errorRate, aborted, reason: !aborted ? "ok" : cfg.eve ? "spy" : "noise", mermin: mermin(rounds, cfg), worstLink };
+}
+
+/** Link rounds (any-k mode): each link is checked on its own, so the worst one decides.
+    Null for GHZ rounds (everyone in every round), where all check rounds count together. */
+function worst(rounds: Round[]): { holder: number; checks: number; errors: number } | null {
+  if (rounds.length === 0 || rounds.some((r) => r.parties.length !== 2)) return null;
+  const links = new Map<number, { holder: number; checks: number; errors: number }>();
+  for (const r of rounds) {
+    const holder = r.parties[1];
+    const link = links.get(holder) ?? { holder, checks: 0, errors: 0 };
+    if (r.check) {
+      link.checks += 1;
+      if (r.error) link.errors += 1;
+    }
+    links.set(holder, link);
+  }
+  const rate = (l: { checks: number; errors: number }) => (l.checks ? l.errors / l.checks : 0);
+  let worstLink: { holder: number; checks: number; errors: number } | null = null;
+  for (const link of links.values()) if (!worstLink || rate(link) > rate(worstLink)) worstLink = link;
+  return worstLink;
 }
 
 /** Mermin S from the test rounds. Each kept basis combination contributes (−1)^(m/2) · E, with E = 1 − 2·P(XOR = 1).

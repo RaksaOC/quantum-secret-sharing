@@ -4,8 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
-import { fingerprint } from "@/lib/demo/keys";
-import type { Vault } from "@/lib/demo/useVault";
+import { fingerprint } from "@/domain/format";
+import type { Vault } from "@/hooks/useVault";
 import { HolderAvatar, holderColor } from "../HolderAvatar";
 import styles from "./ReconstructStep.module.css";
 

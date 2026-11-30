@@ -1,5 +1,5 @@
 /* Sample PDFs for the demo, written in the browser (small but real PDF files). */
-import type { VaultFile } from "./types";
+import type { VaultFile } from "@/domain/vault";
 
 function pdfText(s: string) {
   return s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
@@ -75,25 +75,3 @@ export const SAMPLE_FILES = [
       ]),
   },
 ] as const;
-
-/** Only PDFs go in the vault. */
-export function fromFile(f: File): VaultFile {
-  if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) throw new Error("Please choose a PDF file.");
-  return { name: f.name, size: f.size, type: "application/pdf", blob: f };
-}
-
-export function fileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-}
-
-export type FileKind = "pdf" | "csv" | "text" | "image" | "other";
-export function fileKind(f: VaultFile): FileKind {
-  const n = f.name.toLowerCase();
-  if (f.type === "application/pdf" || n.endsWith(".pdf")) return "pdf";
-  if (f.type === "text/csv" || n.endsWith(".csv")) return "csv";
-  if (f.type.startsWith("image/")) return "image";
-  if (f.type.startsWith("text/") || /\.(txt|md|json|log|sql)$/.test(n)) return "text";
-  return "other";
-}

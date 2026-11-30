@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { THRESHOLD } from "@/lib/demo/protocol";
+import { THRESHOLD } from "@/domain/protocol";
 import styles from "./ErrorGauge.module.css";
 
 const MAX = 0.32;
