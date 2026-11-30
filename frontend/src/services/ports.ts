@@ -1,36 +1,44 @@
+/* Ports: what the UI needs from "the backend", as interfaces. Hooks and components only use these,
+   so the real API (src/data/api) and the mock (src/data/mock) are interchangeable. */
 import type { Distribution } from "@/domain/protocol";
 import type { ReconstructResult, Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
 
 export interface VaultService {
+  /** Step 2: K from the QRNG, then AES-256-GCM over the file. */
   create(file: VaultFile): Promise<VaultKey>;
-  /** shares is null when the run was aborted */
-  distribute(id: string, cfg: VaultConfig): Promise<{ distribution: Distribution; shares: Share[] | null }>;
-  reconstruct(id: string, present: string[]): Promise<ReconstructResult>;
-  unlock(id: string): Promise<Blob>;
+  /** Step 3: the quantum distribution. Shares only exist if the checks passed. */
+  distribute(vault: VaultKey, cfg: VaultConfig): Promise<{ dist: Distribution; shares: Share[] | null }>;
+  /** Step 5: the present holders send their shares back (sealed with ML-KEM) and the vault combines them. */
+  reconstruct(vault: VaultKey, cfg: VaultConfig, shares: Share[], present: string[]): Promise<ReconstructResult>;
+  /** Step 6: AES-GCM decrypt with the rebuilt key. Resolves to the decrypted file. */
+  unlock(vault: VaultKey, original: VaultFile): Promise<VaultFile>;
 }
 
-export interface HealthInfo {
-  status: "ok";
+export interface Health {
+  ok: boolean;
   qiskit: string | null;
   qiskitAer: string | null;
   cryptography: string | null;
 }
 
 export interface HealthService {
-  check(): Promise<HealthInfo>;
+  check(): Promise<Health>;
 }
 
+export type DataSource = "api" | "mock";
+
 export interface Services {
-  source: "api" | "mock";
+  source: DataSource;
   vault: VaultService;
   health: HealthService;
 }
 
-export type ServiceErrorKind = "offline" | "not_found" | "conflict" | "invalid" | "server";
+/** Every adapter throws this, so the UI can show one kind of error. */
+export type ErrorKind = "offline" | "invalid" | "not_found" | "conflict" | "server";
 
 export class ServiceError extends Error {
   constructor(
-    public kind: ServiceErrorKind,
+    public kind: ErrorKind,
     message: string,
   ) {
     super(message);
@@ -38,4 +46,5 @@ export class ServiceError extends Error {
   }
 }
 
-export const errorMessage = (e: unknown) => (e instanceof ServiceError ? e.message : "Something went wrong. Please try again.");
+/** A message for any thrown value. */
+export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");

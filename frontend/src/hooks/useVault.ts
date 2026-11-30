@@ -1,13 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { DEFAULT_CONFIG, withChannel, type Channel } from "@/domain/participants";
 import type { Distribution } from "@/domain/protocol";
 import type { ReconstructResult, Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
 import { services } from "@/services";
-import { errorMessage } from "@/services/ports";
-
-export type Busy = "encrypt" | "distribute" | "combine" | "unlock";
 
 /** The six steps of the vault. What runs behind each one (quantum, post-quantum, classical) is in domain/layers.ts. */
 export const STEPS = [
@@ -19,7 +16,10 @@ export const STEPS = [
   { label: "Unlock", kind: "classical" },
 ] as const;
 
-/** Everything one run of the vault needs: PDF → key → distribution → shares → reconstruct → unlock. */
+type Busy = "encrypt" | "distribute" | "reconstruct" | "unlock" | null;
+
+/** One run of the vault: PDF → key → distribution → shares → reconstruct → unlock. Every step goes
+    through services.vault (the backend, or the mock), never straight to fetch. */
 export function useVault() {
   const [step, setStep] = useState(0);
   const [file, setFileState] = useState<VaultFile | null>(null);
@@ -30,36 +30,11 @@ export function useVault() {
   const [present, setPresent] = useState<string[]>(DEFAULT_CONFIG.holders.map((h) => h.id));
   const [result, setResult] = useState<ReconstructResult | null>(null);
   const [opened, setOpened] = useState<VaultFile | null>(null);
-  const [busy, setBusy] = useState<Busy | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const call = useRef(0);
-
-  /** Drops the answer of a call that is still running. */
-  const cancel = () => {
-    call.current += 1;
-    setBusy(null);
-    setError(null);
-  };
-
-  /** One service call at a time; null when it failed or was cancelled. */
-  const run = async <T>(what: Busy, send: () => Promise<T>): Promise<T | null> => {
-    const id = ++call.current;
-    setBusy(what);
-    setError(null);
-    try {
-      const value = await send();
-      return id === call.current ? value : null;
-    } catch (e) {
-      if (id === call.current) setError(errorMessage(e));
-      return null;
-    } finally {
-      if (id === call.current) setBusy(null);
-    }
-  };
+  const busy = null as Busy; // Module 4: real busy flag
+  const error = null as string | null; // Module 4: one place for errors
 
   /** Changing an earlier step throws away everything after it. */
   const clearDistribution = () => {
-    cancel();
     setDist(null);
     setShares(null);
     setResult(null);
@@ -75,8 +50,8 @@ export function useVault() {
   const encrypt = async () => {
     if (!file) return;
     clearDistribution();
-    const key = await run("encrypt", () => services.vault.create(file));
-    if (key) setVkey(key);
+    const k = await services.vault.create(file);
+    if (k) setVkey(k);
   };
 
   const setCfg = (patch: Partial<VaultConfig>) => {
@@ -90,19 +65,19 @@ export function useVault() {
 
   const setChannel = (ch: Channel) => setCfg(withChannel(cfg, ch));
 
-  /** True when the run finished, accepted or aborted. Shares only exist if it was accepted. */
-  const distributeKey = async (): Promise<boolean> => {
+  /** Resolves true once new rounds are in, so the caller can start playing them. */
+  const distributeKey = async () => {
     if (!vkey) return false;
-    clearDistribution();
-    const out = await run("distribute", () => services.vault.distribute(vkey.id, cfg));
-    if (!out) return false;
-    setDist(out.distribution);
-    setShares(out.shares);
+    setResult(null);
+    setOpened(null);
+    const r = await services.vault.distribute(vkey, cfg);
+    if (!r) return false;
+    setDist(r.dist);
+    setShares(r.shares);
     return true;
   };
 
   const togglePresent = (id: string) => {
-    cancel();
     setPresent((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
     setResult(null);
     setOpened(null);
@@ -110,17 +85,15 @@ export function useVault() {
 
   const combine = async () => {
     if (!vkey || !shares) return;
-    setOpened(null);
-    const out = await run("combine", () => services.vault.reconstruct(vkey.id, present));
-    if (out) setResult(out);
+    const r = await services.vault.reconstruct(vkey, cfg, shares, present);
+    if (r) setResult(r);
   };
 
-  const unlock = async (): Promise<boolean> => {
+  const unlock = async () => {
     if (!vkey || !file) return false;
-    const blob = await run("unlock", () => services.vault.unlock(vkey.id));
-    if (!blob) return false;
-    setOpened({ name: file.name, size: blob.size, type: file.type, blob });
-    return true;
+    const f = await services.vault.unlock(vkey, file);
+    if (f) setOpened(f);
+    return !!f;
   };
 
   /** Furthest step the user may open. */
@@ -161,7 +134,7 @@ export function useVault() {
     result,
     combine,
     opened,
-    unlocked: !!opened,
+    unlocked: !!opened, // old name, removed in the last step
     unlock,
     busy,
     error,

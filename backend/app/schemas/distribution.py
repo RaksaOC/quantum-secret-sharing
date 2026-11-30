@@ -41,7 +41,7 @@ class RoundRecord(BaseModel):
 
 
 class DistributionResponse(BaseModel):
-    session_id: str
+    session_id: str | None = None
     n_qubits: int
     total_rounds: int
     sifted_rounds: int
@@ -50,5 +50,6 @@ class DistributionResponse(BaseModel):
     threshold: float
     aborted: bool
     key_bits: int
+    mermin_s: float = 0.0
     rounds_preview: list[RoundRecord]
     """First rounds only, for the round table in the UI."""

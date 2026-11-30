@@ -1,3 +1,5 @@
+/* The vault's shapes. Pure types: no fetch, no React. Mirrors backend/app/schemas/vault.py. */
+
 export type Basis = "X" | "Y";
 export type Rule = "all" | "threshold";
 export type Noise = "none" | "low" | "high";
@@ -27,13 +29,13 @@ export interface VaultFile {
 
 /** What step 2 (Encrypt) produces: the key K and the AES-256-GCM output. */
 export interface VaultKey {
-  id: string;
-  key: number[]; // K, 32 bytes
+  id: string; // the vault id
+  key: number[]; // K, 32 bytes = 256 bits (shown for the demo; a real vault never returns it)
   nonce: number[]; // 12 bytes
   cipherHead: number[]; // first bytes of the encrypted PDF
   tag: number[]; // 16-byte GCM tag
   sealedSize: number; // nonce + ciphertext + tag
-  qrng: { jobs: number; bitsUsed: number; ms: number } | null; // null: no backend
+  qrng: { jobs: number; bitsUsed: number; ms: number } | null; // how K was drawn (null in mock mode)
 }
 
 export interface Share {
@@ -43,9 +45,9 @@ export interface Share {
 }
 
 export interface ReconstructResult {
-  ok: boolean;
+  ok: boolean; // the AES-GCM tag accepted the rebuilt key
   combined: number[]; // the key the shares produce
   have: number;
   need: number;
-  envelopeBytes: number | null; // null: no backend
+  envelopeBytes: number | null; // one share sealed back to the vault with ML-KEM-768
 }

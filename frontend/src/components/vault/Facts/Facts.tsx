@@ -4,19 +4,20 @@ import styles from "./Facts.module.css";
 export interface Fact {
   label: string;
   value: string;
-  tone?: "quantum" | "post-quantum" | "classical" | "bad";
+  tone?: "quantum" | "pq" | "ok" | "bad";
+  title?: string;
 }
 
-/** Small chips saying what really ran, with its numbers. */
+/** One line of "what just happened": each concept with the real number from this run. */
 export function Facts({ items }: { items: Fact[] }) {
   return (
-    <ul className={styles.facts} aria-label="What ran">
-      {items.map((f, i) => (
-        <li key={i} className={cx(styles.fact, f.tone && styles[f.tone])}>
-          <span>{f.label}</span>
-          <b>{f.value}</b>
-        </li>
+    <dl className={styles.facts}>
+      {items.map((f) => (
+        <div key={f.label} className={cx(styles.fact, f.tone && styles[f.tone])} title={f.title}>
+          <dt>{f.label}</dt>
+          <dd>{f.value}</dd>
+        </div>
       ))}
-    </ul>
+    </dl>
   );
 }

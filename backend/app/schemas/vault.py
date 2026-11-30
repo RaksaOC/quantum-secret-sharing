@@ -1,3 +1,5 @@
+"""The vault flow the web app's six steps use: create → distribute → reconstruct → unlock."""
+
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -5,31 +7,9 @@ from pydantic import BaseModel, Field
 from app.schemas.common import Basis
 
 
-class EncryptResponse(BaseModel):
-    session_id: str
-    filename: str
-    nonce_hex: str
-    ciphertext_b64: str
-    key_fingerprint: str
-    """Short SHA-256 of K, so the UI can show the key without revealing it."""
-
-
-class UnlockRequest(BaseModel):
-    session_id: str
-    present: list[str]
-    """Names of the participants who showed up with their share."""
-
-
-class UnlockResponse(BaseModel):
-    success: bool
-    combined_key_fingerprint: str
-    plaintext_b64: str | None = None
-    reason: str | None = None
-    """e.g. 'authentication failed' when AES-GCM rejects a wrong key."""
-
-
 class QrngInfo(BaseModel):
     jobs: int
+    """Aer jobs run (16 qubits × 4,096 shots each)."""
     bits_used: int
     ms: float
 
@@ -37,40 +17,46 @@ class QrngInfo(BaseModel):
 class CreateResponse(BaseModel):
     session_id: str
     filename: str
-    key_hex: str
-    key_fingerprint: str
+    size: int
+    sealed_size: int
     nonce_hex: str
     cipher_head_hex: str
     tag_hex: str
-    sealed_size: int
+    key_hex: str
+    """Shown for the demo so each step can be followed; a real vault would never return K."""
+    key_fingerprint: str
     qrng: QrngInfo
 
 
 class HolderIn(BaseModel):
     id: str
-    name: str = Field(min_length=1)
+    name: str
 
 
 class DistributeRequest(BaseModel):
-    holders: list[HolderIn] = Field(min_length=2, max_length=10)
+    holders: list[HolderIn] = Field(min_length=2, max_length=6)
     rule: Literal["all", "threshold"] = "all"
-    k: int = 2
-    eve: str | None = None
+    k: int = Field(2, ge=2)
+    eve: str | None = Field(None, description="id of the holder whose line Eve taps")
     noise: Literal["none", "low", "high"] = "none"
+    seed: int | None = Field(None, description="Seed the QRNG stream to repeat a run exactly")
 
 
 class RoundOut(BaseModel):
     index: int
     parties: list[int]
-    """Who measured: 0 = dealer, i = holder i. A link round has two."""
+    """Who took part, as holder numbers (0 = the vault). All of them for a GHZ round, [0, i] for a link round."""
     bases: list[Basis]
     bits: list[int]
     kept: bool
     check: bool
-    parity: int
+    parity: int | None
     broken: bool
-    """Kept round whose results break the parity rule (check or key round)."""
+    """Kept round whose XOR breaks the rule (the simulator can see this for key rounds too)."""
+    flipped: int | None
+    """Holder number Eve was attacking when a broken round is hers; None for noise or no error."""
     error: bool | None
+    """Only on check rounds: did the revealed results break the rule?"""
 
 
 class LinkOut(BaseModel):
@@ -79,7 +65,7 @@ class LinkOut(BaseModel):
     check_rounds: int
     accepted: bool
     delivered: bool
-    """Both ends of the link measured the same key."""
+    """The sealed share opened on the holder's side (needs identical link keys on both ends)."""
 
 
 class MerminOut(BaseModel):
@@ -89,30 +75,34 @@ class MerminOut(BaseModel):
 
 
 class Mitigated(BaseModel):
-    error_rate: float
-    S: float
+    e: float
+    S: float | None
 
 
 class ShareOut(BaseModel):
     holder_id: str
     x: int
-    share_hex: str
+    hex: str
 
 
 class DistributeResponse(BaseModel):
-    session_id: str
     n_qubits: int
     rounds: list[RoundOut]
+    kept: int
+    checks: int
+    errors: int
     error_rate: float
-    """All-N: e of the run. Any-k: e of the worst link."""
     threshold: float
     aborted: bool
     reason: Literal["ok", "spy", "noise"]
     mermin: MerminOut | None
     mitigated: Mitigated | None
-    links: list[LinkOut]
-    mask_hex: str | None
+    """Readout-mitigated e and S, for the record only: the decision uses the raw numbers."""
+    links: list[LinkOut] | None
     shares: list[ShareOut] | None
+    mask_hex: str | None
+    noise: dict[str, float]
+    qrng_jobs: int
     ms: float
 
 
@@ -122,7 +112,10 @@ class ReconstructRequest(BaseModel):
 
 class ReconstructResponse(BaseModel):
     ok: bool
-    combined_hex: str
     have: int
     need: int
+    combined_hex: str
+    combined_fingerprint: str
+    key_fingerprint: str
     envelope_bytes: int
+    """Size of one share sealed to the vault with ML-KEM-768 + AES-GCM."""

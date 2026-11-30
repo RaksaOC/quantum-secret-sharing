@@ -75,9 +75,3 @@ export const SAMPLE_FILES = [
       ]),
   },
 ] as const;
-
-/** Only PDFs go in the vault. */
-export function fromFile(f: File): VaultFile {
-  if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) throw new Error("Please choose a PDF file.");
-  return { name: f.name, size: f.size, type: "application/pdf", blob: f };
-}

@@ -1,7 +1,7 @@
-import { ServiceError, type ServiceErrorKind } from "@/services/ports";
+import { ServiceError, type ErrorKind } from "@/services/ports";
 
-const KINDS: Record<number, ServiceErrorKind> = { 404: "not_found", 409: "conflict", 422: "invalid" };
-const FALLBACK: Record<ServiceErrorKind, string> = {
+const KINDS: Record<number, ErrorKind> = { 404: "not_found", 409: "conflict", 422: "invalid" };
+const FALLBACK: Record<ErrorKind, string> = {
   offline: "The backend is offline. Start it and try again.",
   not_found: "That vault no longer exists.",
   conflict: "That step isn't possible yet.",

@@ -1,34 +1,49 @@
 .facts {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  margin: 14px 0 0;
 }
 .fact {
   display: grid;
-  gap: 2px;
-  padding: 8px 12px;
+  gap: 1px;
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-in);
-  font-size: 0.8rem;
+  background: var(--bg);
+  min-width: 0;
 }
-.fact span {
+.fact dt {
+  font-family: var(--f-label);
+  text-transform: var(--label-tt);
+  letter-spacing: var(--label-track);
+  font-size: calc(0.66rem * var(--label-scale));
   color: var(--muted);
 }
-.fact b {
+.fact dd {
+  margin: 0;
   font-family: var(--f-mono);
-  font-weight: 500;
+  font-size: 0.82rem;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .quantum {
-  border-color: var(--accent);
+  border-color: var(--accent-mid);
 }
-.post-quantum {
+.quantum dt {
+  color: var(--accent-text);
+}
+.pq {
   border-color: var(--ok);
+}
+.pq dt,
+.ok dd {
+  color: var(--ok);
 }
 .bad {
   border-color: var(--bad);
+}
+.bad dd {
+  color: var(--bad);
 }

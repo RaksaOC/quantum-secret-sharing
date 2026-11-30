@@ -99,7 +99,7 @@ export function DistributeStep({ vault }: { vault: Vault }) {
   const linkName = link && (cfg.holders[link.holder - 1]?.name || "a holder");
   const tests = link ?? { checks: seen?.checks ?? 0, errors: seen?.errors ?? 0 };
   const rate = tests.checks ? tests.errors / tests.checks : 0;
-  const undelivered = !!dist?.run?.links.some((l) => l.accepted && !l.delivered);
+  const undelivered = !!dist?.run?.links?.some((l) => l.accepted && !l.delivered);
 
   return (
     <>
@@ -126,7 +126,7 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                         e{linkName && ` on ${linkName}'s link`} = mismatched tests ÷ tests = {tests.errors} ÷ {tests.checks}
                       </code>
                     </p>
-                    {seen.mermin && seen.checks > 0 && (
+                    {cfg.rule === "all" && seen.checks > 0 && (
                       <p className={styles.eq} title="Mermin check: classical correlations can't go above the classical limit. A measuring spy pulls S down to it.">
                         <code>
                           Mermin S ≈ {seen.mermin.S.toFixed(1)} · quantum ≤ {seen.mermin.quantum}, classical ≤ {seen.mermin.classical}
@@ -169,7 +169,7 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                   <>
                     <b>Distribution accepted</b>
                     <p>
-                      e = {(verdictRate(dist) * 100).toFixed(1)}%, under the {THRESHOLD * 100}% limit, so nobody was listening. Each participant now holds a share
+                      e = {(dist.errorRate * 100).toFixed(1)}%, under the {THRESHOLD * 100}% limit, so nobody was listening. Each participant now holds a share
                       of K.
                     </p>
                   </>
@@ -178,14 +178,14 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                   <>
                     <b>Eavesdropper detected · aborted</b>
                     <p>
-                      e = {(verdictRate(dist) * 100).toFixed(1)}%, close to the 25% a measuring spy causes. The distribution is aborted, so no shares are handed
+                      e = {(dist.errorRate * 100).toFixed(1)}%, close to the 25% a measuring spy causes. The distribution is aborted, so no shares are handed
                       out and Eve learns nothing.
                     </p>
                     <div className={styles.actions}>
                       <button className={cx(ui.btn, ui.primary)} onClick={() => vault.setChannel("normal")}>
                         Remove the spy
                       </button>
-                      <button className={cx(ui.btn, ui.ghost)} onClick={start}>
+                      <button className={cx(ui.btn, ui.ghost)} onClick={start} disabled={busy}>
                         Try again
                       </button>
                     </div>
@@ -195,7 +195,7 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                   <>
                     <b>Too noisy to trust · aborted</b>
                     <p>
-                      e = {(verdictRate(dist) * 100).toFixed(1)}%.{" "}
+                      e = {(dist.errorRate * 100).toFixed(1)}%.{" "}
                       {undelivered
                         ? "The test passed, but noise left the two ends of a link with different keys, so a share can't be delivered."
                         : `Over ${THRESHOLD * 100}%. Noise and a spy look the same, so the protocol plays safe and aborts.`}
@@ -204,7 +204,7 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                       <button className={cx(ui.btn, ui.primary)} onClick={() => vault.setChannel("normal")}>
                         Use a clean channel
                       </button>
-                      <button className={cx(ui.btn, ui.ghost)} onClick={start}>
+                      <button className={cx(ui.btn, ui.ghost)} onClick={start} disabled={busy}>
                         Try again
                       </button>
                     </div>
@@ -277,21 +277,17 @@ export function DistributeStep({ vault }: { vault: Vault }) {
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
-/** The rate the verdict was based on: the server's when there is one (any-k: its worst link). */
-const verdictRate = (dist: Distribution) => dist.run?.errorRate ?? dist.errorRate;
-
 function distributionFacts(dist: Distribution, cfg: VaultConfig): Fact[] {
   const { run, mermin } = dist;
   const all = cfg.rule === "all";
   const n = cfg.holders.length;
-  const e = verdictRate(dist);
-  const limit = run?.threshold ?? THRESHOLD;
+  const e = dist.errorRate;
   const time = run ? `${(run.ms / 1000).toFixed(1)} s on Qiskit Aer` : "mock (no backend)";
   const facts: Fact[] = [
-    { label: all ? "GHZ state" : "Quantum links", value: `${all ? `${run?.qubits ?? n + 1} qubits` : `${n} links`} · ${time}`, tone: "quantum" },
-    { label: all || !run ? "Error rate e" : "Error rate e · worst link", value: `${pct(e)} · limit ${pct(limit)}`, tone: e > limit ? "bad" : "classical" },
+    { label: all ? "GHZ state" : "Quantum links", value: `${all ? `${run?.nQubits ?? n + 1} qubits` : `${n} links`} · ${time}`, tone: "quantum" },
+    { label: !dist.worstLink ? "Error rate e" : "Error rate e · worst link", value: `${pct(e)} · limit ${pct(THRESHOLD)}`, tone: e > THRESHOLD ? "bad" : "ok" },
   ];
-  if (all && mermin)
+  if (all)
     facts.push({
       label: "Mermin S",
       value: `${mermin.S.toFixed(2)} · classical ≤ ${mermin.classical}`,
@@ -307,7 +303,7 @@ function distributionFacts(dist: Distribution, cfg: VaultConfig): Fact[] {
     });
   }
   if (run?.mitigated)
-    facts.push({ label: "Mitigated · record only", value: `e = ${pct(run.mitigated.errorRate)} · S = ${run.mitigated.S.toFixed(2)}`, tone: "classical" });
+    facts.push({ label: "Mitigated · record only", value: `e = ${pct(run.mitigated.e)}${run.mitigated.S === null ? "" : ` · S = ${run.mitigated.S.toFixed(2)}`}` });
   return facts;
 }
 

@@ -1,18 +1,8 @@
-/* Fake HBB rounds: a seeded generator with the statistics the real protocol has. */
-import { summarise, type Distribution, type Round } from "@/domain/protocol";
-import type { Basis, Noise, VaultConfig } from "@/domain/vault";
+/* Mock HBB distribution: a seeded generator with the same statistics the real protocol (backend,
+   Qiskit Aer) produces, so the whole app can be clicked through with no backend. Nothing quantum runs. */
+import { NOISE, SPY_ERROR, TOTAL_ROUNDS, summarise, type Distribution, type Round } from "@/domain/protocol";
+import type { Basis, VaultConfig } from "@/domain/vault";
 import { mulberry32 } from "@/lib/prng";
-
-const TOTAL_ROUNDS = 1024;
-
-export const NOISE: Record<Noise, { label: string; p: number; description: string }> = {
-  none: { label: "Clean", p: 0.004, description: "Almost perfect links, like a short lab fibre." },
-  low: { label: "Some noise", p: 0.035, description: "A few qubits flip on the way. Error correction fixes them." },
-  high: { label: "Very noisy", p: 0.21, description: "So many flips that a spy can't be ruled out." },
-};
-
-/** Error rate a spy causes: measuring a GHZ qubit in the wrong basis breaks the correlation in 1 of 4 check rounds. */
-export const SPY_ERROR = 0.25;
 
 export function distribute(cfg: VaultConfig, seed: number): Distribution {
   const rand = mulberry32(seed);
@@ -34,7 +24,8 @@ export function distribute(cfg: VaultConfig, seed: number): Distribution {
         bits[flipped] ^= 1;
       }
     }
-    return { index, parties: Array.from({ length: parties }, (_, i) => i), bases, yCount, kept, check, bits, parity, flipped, broken: flipped !== null, error: check ? flipped !== null : null };
+    return { index, parties: bases.map((_, i) => i), bases, yCount, kept, check, bits, parity, flipped, broken: flipped !== null, error: check ? flipped !== null : null };
   });
   return summarise(rounds, cfg);
 }
+

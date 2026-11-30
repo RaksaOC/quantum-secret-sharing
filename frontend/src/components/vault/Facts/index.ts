@@ -1,1 +1,1 @@
-export * from "./Facts";
+export { Facts, type Fact } from "./Facts";

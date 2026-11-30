@@ -1,18 +1,11 @@
-/* Fake key material: random bytes, and "reconstructing" only checks who handed in a share. */
+/* Mock key material: random bytes, and "reconstructing" checks who handed in a share instead of
+   doing real Shamir maths. Enough to click through the rules with no backend. */
 import type { ReconstructResult, Share, VaultConfig, VaultKey } from "@/domain/vault";
 import { mulberry32, randomHex, xorBytes } from "@/lib/prng";
 
-export function makeVaultKey(id: string, fileSize: number, seed: number): VaultKey {
+export function makeVaultKey(seed: number, size: number): VaultKey {
   const rand = mulberry32(seed ^ 0x9e3779b9);
-  return {
-    id,
-    key: randomHex(rand, 32),
-    nonce: randomHex(rand, 12),
-    cipherHead: randomHex(rand, 24),
-    tag: randomHex(rand, 16),
-    sealedSize: fileSize + 28,
-    qrng: null,
-  };
+  return { id: `mock-${seed}`, key: randomHex(rand, 32), nonce: randomHex(rand, 12), cipherHead: randomHex(rand, 24), tag: randomHex(rand, 16), sealedSize: size + 28, qrng: null };
 }
 
 /**

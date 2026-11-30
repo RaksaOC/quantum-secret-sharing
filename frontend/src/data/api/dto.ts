@@ -11,12 +11,13 @@ export interface HealthDto {
 export interface CreateDto {
   session_id: string;
   filename: string;
-  key_hex: string;
-  key_fingerprint: string;
+  size: number;
+  sealed_size: number;
   nonce_hex: string;
   cipher_head_hex: string;
   tag_hex: string;
-  sealed_size: number;
+  key_hex: string;
+  key_fingerprint: string;
   qrng: { jobs: number; bits_used: number; ms: number };
 }
 
@@ -27,31 +28,38 @@ export interface RoundDto {
   bits: number[];
   kept: boolean;
   check: boolean;
-  parity: number;
+  parity: number | null;
   broken: boolean;
+  flipped: number | null;
   error: boolean | null;
 }
 
 export interface DistributeDto {
-  session_id: string;
   n_qubits: number;
   rounds: RoundDto[];
+  kept: number;
+  checks: number;
+  errors: number;
   error_rate: number;
   threshold: number;
   aborted: boolean;
   reason: "ok" | "spy" | "noise";
   mermin: { S: number; quantum: number; classical: number } | null;
-  mitigated: { error_rate: number; S: number } | null;
-  links: { holder_id: string; error_rate: number; check_rounds: number; accepted: boolean; delivered: boolean }[];
+  mitigated: { e: number; S: number | null } | null;
+  links: { holder_id: string; error_rate: number; check_rounds: number; accepted: boolean; delivered: boolean }[] | null;
+  shares: { holder_id: string; x: number; hex: string }[] | null;
   mask_hex: string | null;
-  shares: { holder_id: string; x: number; share_hex: string }[] | null;
+  noise: { p: number; r: number };
+  qrng_jobs: number;
   ms: number;
 }
 
 export interface ReconstructDto {
   ok: boolean;
-  combined_hex: string;
   have: number;
   need: number;
+  combined_hex: string;
+  combined_fingerprint: string;
+  key_fingerprint: string;
   envelope_bytes: number;
 }

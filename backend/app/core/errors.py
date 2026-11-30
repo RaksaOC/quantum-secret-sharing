@@ -18,6 +18,10 @@ class ProtocolAborted(Exception):
         self.threshold = threshold
 
 
+class VaultStateError(Exception):
+    """The request doesn't fit the vault's current state (e.g. unlock before reconstruct)."""
+
+
 class SessionNotFound(Exception):
     def __init__(self, session_id: str) -> None:
         super().__init__(f"no vault session with id {session_id!r}")
@@ -42,6 +46,10 @@ def register_error_handlers(app: FastAPI) -> None:
                 "threshold": exc.threshold,
             },
         )
+
+    @app.exception_handler(VaultStateError)
+    async def state(_: Request, exc: VaultStateError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
 
     @app.exception_handler(SessionNotFound)
     async def missing(_: Request, exc: SessionNotFound) -> JSONResponse:

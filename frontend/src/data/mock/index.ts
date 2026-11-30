@@ -1,60 +1,34 @@
-import type { Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
-import { ServiceError, type Services } from "@/services/ports";
+/* Mock mode: no backend. A seeded stand-in with the same statistics as the real protocol, so the
+   vault can be clicked through offline. It waits a little on each call, like the real API does. */
+import type { Services } from "@/services/ports";
 import { makeShares, makeVaultKey, reconstruct } from "./keys";
 import { distribute } from "./protocol";
 
-interface Session {
-  file: VaultFile;
-  key: VaultKey;
-  cfg: VaultConfig | null;
-  shares: Share[];
-  open: boolean;
-}
+const wait = () => new Promise((r) => setTimeout(r, 200 + Math.random() * 300));
 
 export function createMockServices(): Services {
-  const sessions = new Map<string, Session>();
   let seed = 7;
-  const get = (id: string) => {
-    const s = sessions.get(id);
-    if (!s) throw new ServiceError("not_found", "That vault no longer exists.");
-    return s;
-  };
-
   return {
     source: "mock",
     vault: {
       async create(file) {
-        seed += 1;
-        const id = `mock-${seed}`;
-        const key = makeVaultKey(id, file.size, seed);
-        sessions.set(id, { file, key, cfg: null, shares: [], open: false });
-        return key;
+        await wait();
+        return makeVaultKey(++seed, file.size);
       },
-      async distribute(id, cfg) {
-        const s = get(id);
-        seed += 1;
-        const distribution = distribute(cfg, seed);
-        const shares = distribution.aborted ? null : makeShares(cfg, s.key.key, seed);
-        sessions.set(id, { ...s, cfg: shares && cfg, shares: shares ?? [], open: false });
-        return { distribution, shares };
+      async distribute(vault, cfg) {
+        await wait();
+        const dist = distribute(cfg, ++seed);
+        return { dist, shares: dist.aborted ? null : makeShares(cfg, vault.key, seed) };
       },
-      async reconstruct(id, present) {
-        const s = get(id);
-        if (!s.cfg) throw new ServiceError("conflict", "The key has not been distributed yet.");
-        const result = reconstruct(s.cfg, s.key.key, s.shares, present);
-        sessions.set(id, { ...s, open: result.ok });
-        return result;
+      async reconstruct(vault, cfg, shares, present) {
+        await wait();
+        return reconstruct(cfg, vault.key, shares, present);
       },
-      async unlock(id) {
-        const s = get(id);
-        if (!s.open) throw new ServiceError("conflict", "Reconstruct the key first.");
-        return s.file.blob;
+      async unlock(_vault, original) {
+        await wait();
+        return original;
       },
     },
-    health: {
-      async check() {
-        throw new ServiceError("offline", "Mock mode: no backend.");
-      },
-    },
+    health: { check: async () => ({ ok: true, qiskit: null, qiskitAer: null, cryptography: null }) },
   };
 }
