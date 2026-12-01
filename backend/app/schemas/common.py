@@ -13,7 +13,7 @@ class Basis(StrEnum):
 
 class Participant(BaseModel):
     name: str = Field(examples=["Maya"])
-    role: str = Field(default="", examples=["Security Director"])
+    role: str = Field(default="", examples=["Founder"])
 
 
 class NoiseConfig(BaseModel):

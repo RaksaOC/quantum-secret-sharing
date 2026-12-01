@@ -157,12 +157,12 @@ export const STEPS: Step[] = [
   {
     id: "extensions",
     label: "Extensions",
-    eyebrow: "Built, not promised",
+    eyebrow: "Beyond the core",
     title: "Where the project grows",
     lead: "Spy detection is the core. Each extension below moves it closer to a system you would trust with a real key.",
     points: [
-      "Every extension has its own API route and app page",
-      "Charts come straight from the simulator runs",
+      "Spy detection, K-of-N and noise run in the vault; scaling is in the notebooks",
+      "Dishonest holders are future work",
     ],
     hint: "Pick an extension.",
   },
@@ -173,7 +173,7 @@ export const STEPS: Step[] = [
     title: "Next.js, FastAPI and Qiskit",
     lead: "The web app talks to a FastAPI service. The services run the protocol on Qiskit Aer and pass the resulting key to the crypto layer.",
     points: [
-      "frontend/: this tour plus the seven app pages",
+      "frontend/: this tour and the six-step vault",
       "backend/app/quantum: GHZ circuits, bases, sifting, Eve, noise",
       "backend/app/crypto: AES-GCM, XOR split, Shamir",
     ],

@@ -7,8 +7,11 @@ using HBB over an N+1-qubit GHZ state, or use Shamir sharing to let any k of N h
 reconstruct it. Qiskit Aer simulates the quantum channels. An intercept-and-resend attack
 raises the check-round error rate from around 0% to around 25% and aborts distribution.
 
-**Scenario:** an encrypted payroll database backup. Its key is split between the Security Director,
-the IT Administrator and the Compliance Officer, and is restored only when all of them agree.
+**Scenario:** three founders, Alice, Bob and Charlie, keep a confidential PDF in a vault. Its key is
+split between them, and the PDF opens only when all three agree (or any k of N, if that rule is chosen).
+
+**Live:** https://qss.chanraksa.com. Every push to `main` builds the images and deploys them
+(`.github/workflows/images.yml`).
 
 ## Run it
 
@@ -30,11 +33,13 @@ Needs Node 22+, Python 3.12+, and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 make install
-NEXT_PUBLIC_DATA_SOURCE=api make dev   # backend :8000 + frontend :3200
+make dev   # backend :8000 + frontend :3200
 ```
 
-Run `make test` for the backend and `make typecheck` for the frontend. Set
-`NEXT_PUBLIC_DATA_SOURCE=mock` to run the in-browser demo.
+The vault uses the FastAPI backend by default, in Docker too. `NEXT_PUBLIC_DATA_SOURCE=mock make frontend`
+runs it in the browser with no backend, and the page then shows a "Mock mode" banner.
+
+Run `make test` for the backend and `make typecheck` for the frontend.
 
 ## Layout
 
@@ -81,24 +86,36 @@ docker-compose.yml            local frontend and backend containers
 | Vault creation, reconstruction, unlock, and audit | Implemented |
 | All-holder HBB, targeted Eve, and readout mitigation report | Implemented |
 | Any-k Shamir over HBB and ML-KEM links | Implemented |
-| Standalone teaching, distribution, QRNG, threshold, and experiment routes | Scaffolded |
+| Readout calibration, ZNE, and the bit-flip code | Notebook 04 only. `app/quantum/mitigation.py` has readout mitigation; the rest is not implemented |
+| Standalone teaching, distribution, QRNG, threshold, and experiment routes | Scaffolded: they return HTTP 501 |
+| Dishonest holder | Not built: future work |
 | Classical versus quantum comparison endpoint | Implemented |
 
-Any-k links have no error correction. Noise can change the measured link key even when
-the check rounds pass. The share envelope then fails authentication, and the vault
-aborts distribution without issuing shares. The demo API returns K for display, and vault
+### Known limits
+
+There is no error correction or key confirmation on the quantum channel, so noise can damage the
+shares even when the check rounds pass.
+
+- **All holders, `low` noise:** e is about 4.6%, below the 11% limit, so shares are issued, but they
+  XOR to a wrong key. The AES-GCM tag refuses it at reconstruction: in 10 seeded runs, 10 were accepted
+  and 0 opened. The app offers only the clean, noisy (`high`) and Eve channels.
+- **Any k, `low` noise:** the damaged link key fails the envelope's authentication, so the vault aborts
+  without issuing shares (10 of 10 runs).
+
+Noise and an eavesdropper look the same to the check rounds; both lead to an abort. Only
+intercept-and-resend is modelled. Everything runs on a simulator. The demo API returns K for display, and vault
 sessions live in memory until the backend restarts.
 
 ## Validation
 
-| Browser scenario with `NEXT_PUBLIC_DATA_SOURCE=api` | Result |
+| Browser scenario (real backend) | Result |
 |---|---|
 | All three holders, clean channel | Opened the original PDF, with 0% check-round error |
 | Any two of three holders, clean channel | Opened the original PDF, with 0% check-round error |
 | Eve on Bob's link | Aborted with no shares at 24.2% check-round error |
 | High-noise channel | Aborted with no shares at 28.2% check-round error |
 
-Notebook 06 passed all 88 regression checks, with none pending. In the full security
+The saved Notebook 06 run (full mode) passed all 88 regression checks, with none pending. In the full security
 sweep, all 20 clean runs were accepted and all 20 intercept-and-resend runs aborted.
 The mean error rate with Eve was 25.3%.
 To reproduce the evaluation, follow the [Notebook 06 run instructions](backend/notebooks/README.md#run-module-6).

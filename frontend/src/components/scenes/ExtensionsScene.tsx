@@ -11,7 +11,7 @@ const EXT = [
   { id: "b", name: "K-of-N threshold", size: "Medium", body: "Hybrid: Shamir lets any K of N recover, and each Shamir share travels over a GHZ-protected link, so copying it during hand-out is still detectable." },
   { id: "c", name: "Scaling N", size: "Small", body: "Run N = 3, 5, 8, 10 and plot qubits, circuit depth, error rate under noise and time per round." },
   { id: "d", name: "Noise", size: "Small", body: "Aer depolarising and readout noise. Plot error rate against noise level and find where the protocol has to abort." },
-  { id: "e", name: "Dishonest holder", size: "Stretch", body: "One holder lies about their basis or result. The check rounds catch that too." },
+  { id: "e", name: "Dishonest holder", size: "Future work", body: "One holder lies about their basis or result. The idea is that the check rounds would show it. Not built yet." },
 ] as const;
 
 type ExtId = (typeof EXT)[number]["id"];
@@ -58,7 +58,7 @@ export function ExtensionsScene() {
           </motion.div>
         </AnimatePresence>
       </div>
-      <p className={s.caption}>Charts are sketches of the expected shape. The real numbers will come from the backend's experiment endpoints.</p>
+      <p className={s.caption}>Charts are sketches of the expected shape. The measured numbers are in notebooks 04 and 06.</p>
     </div>
   );
 }
@@ -173,7 +173,7 @@ function Liar() {
         ))}
       </div>
       <motion.span className={cx(s.chip, t >= 2 ? s.chipBad : s.chipMuted)} animate={{ opacity: 1 }}>
-        {t >= 2 ? "check rounds: parity broken → caught" : "check rounds running…"}
+        {t >= 2 ? "check rounds: parity broken (idea, not built)" : "check rounds running…"}
       </motion.span>
     </div>
   );

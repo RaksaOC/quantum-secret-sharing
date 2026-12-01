@@ -5,7 +5,7 @@ import { useHealth } from "@/hooks/useHealth";
 import { cx } from "@/lib/cx";
 import s from "./scenes.module.css";
 
-const PAGES = ["Tour", "1 Setup", "2 Distribute", "3 Encrypt", "4 Unlock", "5 Compare", "6 Experiments", "7 K-of-N"];
+const PAGES = ["Tour", "1 Upload", "2 Encrypt", "3 Distribute", "4 Shares", "5 Reconstruct", "6 Unlock"];
 
 export function ArchitectureScene() {
   const health = useHealth(6000);
@@ -14,7 +14,7 @@ export function ArchitectureScene() {
       <div className={s.arch}>
         <Layer title="Browser · Next.js" path="frontend/src" chips={PAGES} delay={0} />
         <Connector label="/api/* proxy (next.config.ts)" />
-        <Layer title="FastAPI" path="backend/app/api → services" chips={["distribution", "vault", "comparison", "experiments", "threshold", "health ✓"]} delay={0.15} />
+        <Layer title="FastAPI" path="backend/app/api → services" chips={["vault", "comparison", "health ✓"]} delay={0.15} />
         <Connector label="services orchestrate" reverse />
         <div className={s.twoCol}>
           <Layer title="Quantum · Qiskit Aer" path="app/quantum" chips={["ghz", "bases", "hbb", "sifting", "eve", "noise"]} delay={0.3} />
