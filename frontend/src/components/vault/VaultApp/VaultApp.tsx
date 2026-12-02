@@ -1,7 +1,8 @@
 "use client";
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { SiteFooter } from "@/components/ui/SiteFooter";
+// Footer ("How it works · Demo · simulated") hidden; the tour stays at /tour and in SiteFooter.
+// import { SiteFooter } from "@/components/ui/SiteFooter";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import { Stepper } from "@/components/ui/Stepper";
 import ui from "@/components/ui/primitives/primitives.module.css";
@@ -109,7 +110,7 @@ export function VaultApp() {
             </motion.section>
           </AnimatePresence>
         </main>
-        <SiteFooter />
+        {/* <SiteFooter /> */}
       </div>
     </MotionConfig>
   );
