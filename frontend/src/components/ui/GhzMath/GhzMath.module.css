@@ -1,0 +1,9 @@
+.math {
+  display: inline-block;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--accent-text);
+}
+.math math {
+  font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", math;
+}

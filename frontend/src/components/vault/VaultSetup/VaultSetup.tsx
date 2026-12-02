@@ -88,11 +88,13 @@ export function VaultSetup({ vault }: { vault: Vault }) {
       <div className={styles.block}>
         <span className={ui.label}>Channel</span>
         <Segmented<Channel> value={channel} options={CHANNELS} onChange={vault.setChannel} label="Channel" />
-        <span className={styles.note}>
-          {channel === "eve"
-            ? `Eve measures the qubits going to ${cfg.holders.find((h) => h.id === cfg.eve)?.name ?? "a participant"}.`
-            : CHANNELS.find((c) => c.value === channel)?.note}
-        </span>
+        {channel !== "normal" && (
+          <span className={styles.note}>
+            {channel === "eve"
+              ? `Eve measures the qubits going to ${cfg.holders.find((h) => h.id === cfg.eve)?.name ?? "a participant"}.`
+              : CHANNELS.find((c) => c.value === channel)?.note}
+          </span>
+        )}
       </div>
     </div>
   );

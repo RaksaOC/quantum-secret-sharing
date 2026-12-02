@@ -1,0 +1,78 @@
+.card {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.label {
+  font-family: var(--f-label);
+  text-transform: var(--label-tt);
+  letter-spacing: var(--label-track);
+  font-size: calc(0.72rem * var(--label-scale));
+  color: var(--muted);
+}
+.hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.rows {
+  display: grid;
+  gap: 6px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 150px max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.math {
+  font-size: 1.05rem;
+}
+.note {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.key {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.public {
+  background: var(--bg);
+}
+.sum {
+  position: relative;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  border-radius: 0;
+}
+.sum::before {
+  content: attr(data-sum);
+  position: absolute;
+  top: -0.75em;
+  right: 0;
+  padding: 0 8px;
+  background: var(--card);
+  font-family: var(--f-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.good .note {
+  color: var(--ok);
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}

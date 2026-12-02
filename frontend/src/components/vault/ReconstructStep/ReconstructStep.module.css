@@ -78,47 +78,48 @@
 }
 .combine {
   display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 28px;
-  border-radius: var(--r-card);
-  background: var(--card);
-  color: var(--muted);
-  font-size: 0.9rem;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  overflow: hidden;
 }
-.flow {
-  display: flex;
-  justify-content: center;
-  height: 40px;
-}
-.chip {
+.row {
   display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  margin: 0 -6px;
-  border-radius: 50%;
-  color: #12201b;
-  font-weight: 700;
-  font-family: var(--f-display);
+  grid-template-columns: 18px 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.op {
+  font-family: var(--f-mono);
+  color: var(--muted);
+  text-align: center;
+}
+.sym {
+  font-size: 1.1rem;
+}
+.sum {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.working {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
 }
 .verdict {
   display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 10px;
-  padding: 18px 20px;
-  border-radius: var(--r-card);
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--r-in);
   border: 1px solid;
+  font-size: 0.88rem;
+  color: var(--body);
 }
 .verdict b {
   color: var(--ink);
-  font-size: 1.15rem;
-}
-.verdict p {
-  color: var(--body);
-  font-size: 0.9rem;
-  line-height: 1.5;
+  font-size: 1rem;
 }
 .good {
   border-color: color-mix(in srgb, var(--ok) 50%, transparent);
@@ -128,30 +129,43 @@
   border-color: color-mix(in srgb, var(--bad) 55%, transparent);
   background: color-mix(in srgb, var(--bad) 10%, transparent);
 }
-.fps {
+.bits {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: 6px 16px;
+  font-size: 0.8rem;
+  line-height: 1.6;
   color: var(--muted);
-  font-size: 0.86rem;
 }
-.fps code {
+.bits em {
+  margin-left: 8px;
+  font-style: normal;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.bit {
+  display: inline-block;
+  width: 1.05ch;
+  text-align: center;
+  font-style: normal;
+  border-radius: 3px;
+  transition: background-color 0.15s, color 0.15s;
+}
+.one {
+  color: var(--one);
+}
+.gap {
+  margin-right: 1.1ch;
+}
+.empty {
+  opacity: 0.25;
+}
+.scan {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
   color: var(--ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
 }
-.match,
-.miss {
-  padding: 2px 9px;
-  border-radius: var(--r-pill);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-.match {
-  background: var(--ok);
+.diff {
   color: #fff;
-}
-.miss {
-  background: var(--bad);
-  color: #fff;
+  background: color-mix(in srgb, var(--bad) 75%, transparent);
 }

@@ -20,7 +20,7 @@ export const DEFAULT_CONFIG: VaultConfig = { holders: DEFAULT_HOLDERS, rule: "al
 /** The three channel cases the demo shows. */
 export type Channel = "normal" | "eve" | "noisy";
 export const CHANNELS: { value: Channel; label: string; note: string }[] = [
-  { value: "normal", label: "Normal", note: "Clean links. Test rounds should almost all agree." },
+  { value: "normal", label: "Normal", note: "" },
   { value: "eve", label: "Eavesdropper", note: "Eve measures the qubits going to the second participant." },
   { value: "noisy", label: "Noisy", note: "Bad links flip many qubits, which looks just like a spy." },
 ];

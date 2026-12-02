@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { DEFAULT_CONFIG, withChannel, type Channel } from "@/domain/participants";
 import type { Distribution } from "@/domain/protocol";
-import type { ReconstructResult, Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
+import type { ReconstructResult, Rule, Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
 import { errorMessage, services } from "@/services";
 
 /** The six steps of the vault. What runs behind each one (quantum, post-quantum, classical) is in domain/layers.ts. */
@@ -16,12 +16,22 @@ export const STEPS = [
   { label: "Unlock", kind: "classical" },
 ] as const;
 
+/** Small steps inside a big one, drawn as dots between the numbered nodes. */
+export type Substeps = Partial<Record<number, readonly string[]>>;
+const BASE_SUBSTEPS: Substeps = {
+  1: ["Make K", "Lock the PDF"],
+  2: ["Entangle", "Measure one round", "All rounds", "Check for a spy"],
+};
+/** All-N mode also splits the shares step, following the slides: R, then M = K ⊕ R, then the shares. */
+export const substepsFor = (rule: Rule): Substeps => (rule === "all" ? { ...BASE_SUBSTEPS, 3: ["R from the rounds", "Mask M = K ⊕ R", "The shares"] } : BASE_SUBSTEPS);
+
 type Operation = "encrypt" | "distribute" | "reconstruct" | "unlock";
 
 /** One run of the vault: PDF → key → distribution → shares → reconstruct → unlock. Every step goes
     through services.vault (the backend, or the mock), never straight to fetch. */
 export function useVault() {
   const [step, setStep] = useState(0);
+  const [sub, setSub] = useState(0);
   const [file, setFileState] = useState<VaultFile | null>(null);
   const [vkey, setVkey] = useState<VaultKey | null>(null);
   const [cfg, setCfgState] = useState<VaultConfig>(DEFAULT_CONFIG);
@@ -142,16 +152,39 @@ export function useVault() {
 
   /** Furthest step the user may open. */
   const reachable = !file ? 0 : !vkey ? 1 : !shares ? 2 : !result?.ok ? 4 : 5;
+  /** Furthest small step inside step `s`. */
+  const substeps = substepsFor(cfg.rule);
+  const subReachable = (s: number) => (s === 1 ? (vkey ? 1 : 0) : s === 2 ? (dist ? 3 : 0) : s === 3 && substeps[3] ? (shares ? 2 : 0) : 0);
 
-  const go = (s: number) => {
+  /** Open step `s`. A finished step opens on its last small step, a new one on its first. */
+  const go = (s: number, at?: number) => {
     setError(null);
-    setStep(Math.max(0, Math.min(s, reachable)));
+    const next = Math.max(0, Math.min(s, reachable));
+    setStep(next);
+    setSub(Math.min(at ?? subReachable(next), subReachable(next)));
     const el = document.getElementById("vault-steps");
     if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  /** Back and Next walk the small steps first, then move to the step before or after. */
+  const lastSub = (s: number) => (substeps[s]?.length ?? 1) - 1;
+  const canBack = step > 0 || sub > 0;
+  const canNext = sub < lastSub(step) ? sub + 1 <= subReachable(step) : step + 1 <= reachable;
+  const back = () => {
+    setError(null);
+    if (sub > 0) setSub(sub - 1);
+    else if (step > 0) go(step - 1); // opens the step before on its last small step
+  };
+  const next = () => {
+    if (!canNext) return;
+    setError(null);
+    if (sub < lastSub(step)) setSub(sub + 1);
+    else go(step + 1, 0);
+  };
+
   const restart = () => {
     setStep(0);
+    setSub(0);
     setFile(null);
     setCfgState(DEFAULT_CONFIG);
     setPresent(DEFAULT_CONFIG.holders.map((h) => h.id));
@@ -162,6 +195,14 @@ export function useVault() {
     step,
     go,
     reachable,
+    sub,
+    setSub,
+    substeps,
+    subReachable,
+    back,
+    next,
+    canBack,
+    canNext,
     file,
     setFile,
     vkey,

@@ -114,12 +114,14 @@
   color: var(--ink);
 }
 
-.ket {
+.ghz {
   justify-self: start;
-  padding: 4px 10px;
+  width: max-content;
+  padding: 4px 12px;
   border-radius: 8px;
   background: var(--card);
   color: var(--ink);
+  font-size: 1.25rem;
 }
 .row {
   display: flex;

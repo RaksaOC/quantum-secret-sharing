@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GhzMath } from "@/components/ui/GhzMath";
 import { cx } from "@/lib/cx";
 import type { Round } from "@/domain/protocol";
 import type { Holder } from "@/domain/vault";
@@ -19,12 +20,10 @@ export function RoundExplorer({ round, total, holders, eve, phase }: { round: Ro
   const link = n === 2 && holders.length > 1; // any-k mode: one entangled pair per holder
   const partner = nameOf(round.parties[n - 1]);
   const eveAt = eve ? holders.findIndex((h) => h.id === eve) + 1 : 0;
-  const eveHere = eveAt > 0 && round.parties.includes(eveAt);
   const state = (k: number) => (phase >= STARTS[k + 1] ? "done" : phase >= STARTS[k] ? "active" : "todo");
   const showOutcome = phase >= RESULT_AT || (!round.kept && phase >= STARTS[3]);
   const xor = round.bits.reduce((a, b) => a ^ b, 0);
   const byEve = round.flipped !== null && round.flipped === eveAt;
-  const who = byEve ? nameOf(eveAt) : "";
 
   return (
     <div className={styles.card}>
@@ -41,14 +40,7 @@ export function RoundExplorer({ round, total, holders, eve, phase }: { round: Ro
 
       <ol className={styles.stages}>
         <Stage n={1} title={link ? `Entangle a pair with ${partner}` : "Make a GHZ state"} state={state(0)}>
-          <code className={styles.ket}>
-            (|{"0".repeat(n)}⟩ + |{"1".repeat(n)}⟩) / √2
-          </code>
-          <p>
-            {link
-              ? `The vault makes two qubits that are both 0 or both 1, keeps one and sends the other to ${partner}. Every holder gets their own pairs like this.`
-              : `The vault links ${n} qubits so they are all 0 or all 1 together, keeps one and sends one to each founder.`}
-          </p>
+          <GhzMath n={n} className={styles.ghz} />
         </Stage>
 
         <Stage n={2} title="Everyone measures in a random basis" state={state(1)}>
@@ -60,23 +52,12 @@ export function RoundExplorer({ round, total, holders, eve, phase }: { round: Ro
               </span>
             ))}
           </div>
-          <p>Each person flips a coin: X or Y. They announce the basis, but keep their result to themselves.</p>
         </Stage>
 
         <Stage n={3} title="Count the Y's: even or odd?" state={state(2)}>
           <div className={cx(styles.verdictLine, round.kept ? styles.keep : styles.drop)}>
             <b>{round.yCount}</b> Y{round.yCount === 1 ? "" : "'s"} → {round.yCount % 2 === 0 ? "even → keep" : "odd → drop"}
           </div>
-          <p>
-            {round.kept ? (
-              <>
-                Even rounds obey a rule: <code>{labels.join(" ⊕ ")} = {round.parity}</code> ({link ? "0" : "0 or 4"} Y&apos;s give 0, 2 Y&apos;s give 1). That link
-                is what makes the round useful.
-              </>
-            ) : (
-              <>With an odd number of Y&apos;s the results are independent coin flips with no rule between them, so the round is thrown away. About half of all rounds end here.</>
-            )}
-          </p>
         </Stage>
 
         {round.kept ? (
@@ -86,7 +67,6 @@ export function RoundExplorer({ round, total, holders, eve, phase }: { round: Ro
                 <span className={cx(styles.pick, round.check && styles.picked)}>Test · 1 in 4</span>
                 <span className={cx(styles.pick, !round.check && styles.picked)}>Key bit · 3 in 4</span>
               </div>
-              <p>A random quarter of the kept rounds are spent as tests. Nobody knows in advance which, so a spy can&apos;t avoid them.</p>
             </Stage>
 
             <Stage n={5} title={round.check ? "Compare in public" : "Keep it secret"} state={state(4)}>
@@ -107,24 +87,6 @@ export function RoundExplorer({ round, total, holders, eve, phase }: { round: Ro
                 </span>
                 <span className={styles.expect}>rule says {round.parity}</span>
               </div>
-              <p>
-                {round.check
-                  ? round.error
-                    ? byEve
-                      ? `Mismatch. Eve measured ${who}'s qubit on the way, which flipped ${who}'s result and broke the rule. That is the trace a spy can't avoid.`
-                      : "Mismatch. Noise flipped a result on the way, and nobody can tell whose. From the outside this looks exactly like a spy."
-                    : eveHere
-                      ? "Match. Eve was on the line, but this time her measurement happened not to break the rule. She only breaks about 1 test in 4, which is why there are many tests."
-                      : "Match. The rule holds, so nothing disturbed this round."
-                  : round.broken
-                    ? byEve
-                      ? `Nobody reveals anything. Eve disturbed this round too (${who}'s bit flipped), but a key round can't show it. Only the test rounds can.`
-                      : "Nobody reveals anything. Noise disturbed this round too, but a key round can't show it. Only the test rounds can."
-                    : link
-                      ? `Nobody reveals anything. The vault's bit D = ${labels[1]}${round.parity ? " ⊕ 1" : ""}, so this is one more bit of the key that the vault and ${partner} both share, and nobody else holds.`
-                      : `Nobody reveals anything. The vault's bit D = ${labels.slice(1).join(" ⊕ ")}${round.parity ? " ⊕ 1" : ""}, so no founder can work it out alone, only all of them together. This bit goes into the shares of K.`}
-              </p>
-              {!round.check && <span className={styles.note}>The bits are shown here for the demo. In real life each person only sees their own.</span>}
             </Stage>
           </>
         ) : (

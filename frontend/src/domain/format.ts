@@ -16,6 +16,13 @@ export const hex = (bytes: number[], max = bytes.length) =>
     .replace(/(.{4})/g, "$1 ")
     .trim() + (bytes.length > max ? " …" : "");
 
+/** Bytes as binary, one 8-bit group per byte. */
+export const bin = (bytes: number[], max = bytes.length) =>
+  bytes
+    .slice(0, max)
+    .map((b) => b.toString(2).padStart(8, "0"))
+    .join(" ") + (bytes.length > max ? " …" : "");
+
 export const bytesOf = (h: string) => (h.match(/../g) ?? []).map((b) => parseInt(b, 16));
 
 export function fileSize(bytes: number) {
