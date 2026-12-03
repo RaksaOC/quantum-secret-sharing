@@ -5,7 +5,7 @@ import { useState } from "react";
 import { HOLDERS } from "@/content/steps";
 import { cx } from "@/lib/cx";
 import { toHex, xorBytes } from "@/lib/prng";
-import { AlertIcon, CheckIcon } from "./icons";
+import { AlertIcon, CheckIcon } from "@/components/ui/Icon";
 import { K, SHARES } from "./keys";
 import s from "./scenes.module.css";
 
@@ -28,7 +28,15 @@ export function UnlockScene() {
               {h.name}
               <span>{h.role}</span>
             </span>
-            <span className={s.check}>{present[i] ? `✓ brings k${i + 1}` : "absent"}</span>
+            <span className={s.check}>
+              {present[i] ? (
+                <>
+                  <CheckIcon size={12} /> brings k{i + 1}
+                </>
+              ) : (
+                "absent"
+              )}
+            </span>
           </button>
         ))}
       </div>

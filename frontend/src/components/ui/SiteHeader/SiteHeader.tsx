@@ -1,15 +1,20 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ThemeToggle } from "../ThemeToggle";
 import styles from "./SiteHeader.module.css";
 
-export function SiteHeader({ onBrand }: { onBrand?: () => void }) {
+/** `actions` go to the right of the theme toggle. */
+export function SiteHeader({ onBrand, actions }: { onBrand?: () => void; actions?: ReactNode }) {
   return (
     <header className={styles.header}>
       <Link href="/" className={styles.brand} onClick={onBrand}>
         <BrandMark />
         <span>Quantum Secret Sharing</span>
       </Link>
-      <ThemeToggle />
+      <div className={styles.tools}>
+        <ThemeToggle />
+        {actions}
+      </div>
     </header>
   );
 }

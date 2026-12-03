@@ -39,28 +39,51 @@
   color: var(--muted);
   font-size: 0.88rem;
 }
+/* a picked file: centred, like the unlock step */
 .picked {
-  display: flex;
-  align-items: center;
+  display: grid;
+  justify-items: center;
   gap: 14px;
-  padding: 16px 18px;
+  padding: 32px 20px;
   border-radius: var(--r-card);
   background: var(--card);
+  text-align: center;
+}
+.bigIcon {
+  transform: scale(1.5);
+  margin: 6px 0 4px;
 }
 .meta {
   display: grid;
-  flex: 1;
+  gap: 2px;
   min-width: 0;
+  max-width: 100%;
 }
 .meta b {
   color: var(--ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 1.05rem;
+  word-break: break-all;
 }
 .meta span {
   color: var(--muted);
   font-size: 0.86rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+/* View and Change: the same size and weight; the filled one gets a border of its own colour */
+.change {
+  height: 46px;
+}
+.actions > .change {
+  width: 150px;
+  font-weight: 600;
+}
+.actions > .change:first-child {
+  border: 1px solid var(--btn-bg);
 }
 .samples {
   display: grid;
@@ -94,6 +117,11 @@
 .sample:hover {
   border-color: var(--ctl);
   transform: translateY(-2px);
+}
+.sample:disabled {
+  cursor: progress;
+  opacity: 0.7;
+  transform: none;
 }
 .sample span {
   display: grid;

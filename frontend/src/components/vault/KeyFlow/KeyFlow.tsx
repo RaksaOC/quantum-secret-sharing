@@ -5,11 +5,11 @@ import { MathML, colored, mi, mn, mo, msub } from "@/components/ui/MathML";
 import type { KeyMaterial } from "@/domain/keyMaterial";
 import type { Holder } from "@/domain/vault";
 import { cx } from "@/lib/cx";
-import { BitString } from "../BitString";
+import { BitString, PickLine, ShowAll, usePick, useShowAll } from "../BitString";
 import { holderColor } from "../HolderAvatar";
 import styles from "./KeyFlow.module.css";
 
-const SHOW = 48; // bits per row on screen; rows line up so the XOR reads column by column
+const SHOW = 48; // bits per row at first; rows line up so the XOR reads column by column
 const INK = "var(--ink)";
 const SUBS = "₁₂₃₄₅₆₇₈₉";
 
@@ -22,6 +22,10 @@ interface Row {
   tone?: "key" | "public";
   /** a line above with this label: the row is made from the rows above it */
   sum?: string;
+  /** what the row is in the XOR when a column is picked: a term, or the result */
+  xor?: "term" | "result";
+  /** short name in the picked-column line */
+  short: string;
   good?: boolean;
 }
 
@@ -42,36 +46,42 @@ export function KeyFlow({ km, holders, stage }: { km: KeyMaterial; holders: Hold
   const rows: Row[] =
     stage === 0
       ? [
-          ...holders.map((h, i): Row => ({ id: `r${i}`, math: r(i), bits: km.r[i], note: `${h.name}'s results in the key rounds`, color: color(i) })),
-          { id: "R", math: mi("R") + mo("=") + mi("d") + mo("⊕") + mi("p"), bits: km.R, note: "the vault's bit, XOR the round's rule", color: INK, sum: `= ${rList}` },
+          ...holders.map((h, i): Row => ({ id: `r${i}`, short: `r${SUBS[i]}`, xor: "term", math: r(i), bits: km.r[i], note: `${h.name}'s results in the key rounds`, color: color(i) })),
+          { id: "R", short: "R", xor: "result", math: mi("R") + mo("=") + mi("d") + mo("⊕") + mi("p"), bits: km.R, note: "the vault's bit, XOR the round's rule", color: INK, sum: `= ${rList}` },
         ]
       : stage === 1
         ? [
-            { id: "K", math: mi("K"), bits: km.K, note: "the key that locked the PDF (step 2)", color: INK, tone: "key" },
-            { id: "R", math: mi("R"), bits: km.R, note: "from the rounds (4.1)", color: INK },
-            { id: "M", math: mi("M") + mo("=") + mi("K") + mo("⊕") + mi("R"), bits: km.M, note: "the mask, safe to publish", color: INK, tone: "public", sum: "K ⊕ R" },
+            { id: "K", short: "K", xor: "term", math: mi("K"), bits: km.K, note: "the key that locked the PDF (step 2)", color: INK, tone: "key" },
+            { id: "R", short: "R", xor: "term", math: mi("R"), bits: km.R, note: "from the rounds (4.1)", color: INK },
+            { id: "M", short: "M", xor: "result", math: mi("M") + mo("=") + mi("K") + mo("⊕") + mi("R"), bits: km.M, note: "the mask, safe to publish", color: INK, tone: "public", sum: "K ⊕ R" },
           ]
         : [
-            { id: "M", math: mi("M"), bits: km.M, note: "the public mask (4.2)", color: INK, tone: "public" },
+            { id: "M", short: "M", math: mi("M"), bits: km.M, note: "the public mask (4.2)", color: INK, tone: "public" },
             ...holders.map(
               (h, i): Row => ({
                 id: `S${i}`,
+                short: `S${SUBS[i]}`,
+                xor: "term",
                 math: i === 0 ? S(0) + mo("=") + mi("M") + mo("⊕") + r(0) : S(i) + mo("=") + r(i),
                 bits: km.S[i],
                 note: i === 0 ? `${h.name}'s bits with the mask folded in` : `${h.name}'s bits, as they are`,
                 color: color(i),
               }),
             ),
-            { id: "back", math: holders.map((_, i) => S(i)).join(mo("⊕")), bits: back, note: ok ? `= K, all ${km.K.length} bits` : "≠ K", color: INK, sum: "XOR of the shares", good: ok },
+            { id: "back", short: ok ? "K" : "⊕", xor: "result", math: holders.map((_, i) => S(i)).join(mo("⊕")), bits: back, note: ok ? `= K, all ${km.K.length} bits` : "≠ K", color: INK, sum: "XOR of the shares", good: ok },
           ];
 
+  const view = useShowAll(SHOW, km.K.length);
+  const { pick, onPick, clear } = usePick();
+  const terms = rows.filter((row) => row.xor === "term");
+  const result = rows.find((row) => row.xor === "result")!;
+  const at = (row: Row) => ({ label: row.short, bit: pick !== null ? row.bits[pick] : 0, color: row.color === INK ? undefined : row.color });
+
   return (
-    <section className={styles.card}>
+    <section className={cx(styles.card, view.all && styles.all)}>
       <header className={styles.head}>
         <span className={styles.label}>{["R from the rounds", "The mask M", "The shares"][stage]} · this run&apos;s bits</span>
-        <span className={styles.hint}>
-          first {SHOW} of {km.K.length} bits · ⊕ is XOR, column by column
-        </span>
+        <ShowAll all={view.all} first={SHOW} total={km.K.length} onToggle={view.toggle} />
       </header>
       <div className={styles.rows}>
         {rows.map((row, i) => (
@@ -84,11 +94,12 @@ export function KeyFlow({ km, holders, stage }: { km: KeyMaterial; holders: Hold
             transition={{ delay: (row.sum ? 0.4 : 0) + 0.12 * i }}
           >
             <MathML className={styles.math} markup={row.math} label={row.id} />
-            <BitString bits={row.bits} max={SHOW} color={row.color} />
+            <BitString bits={row.bits} max={view.max} color={row.color} pick={pick} onPick={onPick} />
             <span className={styles.note}>{row.note}</span>
           </motion.div>
         ))}
       </div>
+      <PickLine pick={pick} round={pick !== null ? km.rounds[pick] : undefined} terms={terms.map(at)} result={at(result)} onClear={clear} />
     </section>
   );
 }

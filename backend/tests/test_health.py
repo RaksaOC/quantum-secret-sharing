@@ -1,6 +1,6 @@
+from tests.conftest import data
+
+
 def test_health_reports_versions(client):
-    res = client.get("/api/health")
-    assert res.status_code == 200
-    body = res.json()
-    assert body["status"] == "ok"
-    assert body["qiskit"]
+    body = data(client.get("/api/health"))
+    assert body["qiskit"] and body["cryptography"]

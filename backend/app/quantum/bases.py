@@ -16,8 +16,8 @@ from qiskit import QuantumCircuit
 
 
 def random_bases(n_qubits: int, rng: random.Random) -> list[str]:
-    """Each party picks X or Y uniformly at random. Index 0 is the dealer."""
-    return [rng.choice("XY") for _ in range(n_qubits)]
+    """Each party picks X or Y uniformly at random: one random bit each. Index 0 is the dealer."""
+    return ["XY"[rng.getrandbits(1)] for _ in range(n_qubits)]
 
 
 def apply_measurement_bases(qc: QuantumCircuit, bases: list[str]) -> QuantumCircuit:

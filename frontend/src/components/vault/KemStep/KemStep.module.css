@@ -1,0 +1,305 @@
+.wrap {
+  display: grid;
+  gap: 16px;
+}
+
+/* vault on the left, one lane per holder on the right: wire → holder card */
+.net {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+  gap: 12px 0;
+}
+.vault {
+  grid-column: 1;
+  border-color: var(--accent-soft);
+}
+.lane {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: stretch;
+}
+.card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--r-card);
+  background: var(--card);
+  border: 1px solid transparent;
+  min-width: 0;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.who b {
+  color: var(--ink);
+  font-size: 1.08rem;
+}
+.vaultIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+/* ek / dk */
+.pair {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+}
+.pair dt {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 1.2rem;
+}
+.pair dt span {
+  font-family: var(--f-label);
+  text-transform: var(--label-tt);
+  letter-spacing: var(--label-track);
+  font-size: calc(0.72rem * var(--label-scale));
+  color: var(--muted);
+}
+.pair dd {
+  margin: 0;
+  min-width: 0;
+}
+.bits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.bits i {
+  font-style: normal;
+}
+.bits .one {
+  color: var(--one);
+}
+/* a byte never breaks across lines */
+.byte {
+  white-space: nowrap;
+  margin-right: 6px;
+}
+.bits em {
+  font-style: normal;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.secret {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.secret svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ink);
+}
+
+.got {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.gotLabel {
+  font-family: var(--f-label);
+  text-transform: var(--label-tt);
+  letter-spacing: var(--label-track);
+  font-size: calc(0.72rem * var(--label-scale));
+  color: var(--muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 1.08rem;
+}
+.does {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.ops {
+  color: var(--ink);
+  font-size: 1.12rem;
+}
+.ok {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ok);
+  font-size: 0.78rem;
+}
+.ok.bad {
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+  color: var(--bad);
+}
+
+/* the link between the vault and one holder */
+.wire {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 60px;
+}
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: var(--line);
+  transition: background 0.4s var(--ease);
+}
+.live .line {
+  background: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+.packet,
+.envelope {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid currentColor;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+.toVault {
+  top: calc(50% - 26px);
+}
+.toHolder {
+  top: calc(50% + 6px);
+}
+.envelope {
+  top: 50%;
+  left: 50%;
+  translate: 0 -50%;
+  max-width: 190px;
+  font-family: var(--f-mono);
+  font-size: 0.76rem;
+  display: grid;
+  justify-items: center;
+  white-space: normal;
+  text-align: center;
+  border-radius: 10px;
+  padding: 3px 8px;
+}
+.envelope small {
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+.later {
+  border-style: dashed;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+
+/* the formulas above, with every symbol named */
+.formula {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  border-radius: var(--r-card);
+  background: var(--card);
+  text-align: center;
+}
+.eqs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 36px;
+}
+.eq {
+  font-size: 1.2rem;
+  color: var(--ink);
+}
+.legend {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.legend b {
+  font-family: var(--f-mono);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .net {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vault {
+    grid-row: auto !important;
+  }
+  .lane {
+    grid-column: 1;
+    grid-row: auto !important;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 64px auto;
+  }
+  .envelope {
+    font-size: 0.64rem;
+  }
+}
+
+/* the vault's content sits halfway down its tall column, left-aligned */
+.card.vault {
+  align-content: center;
+}
+.action {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.error {
+  margin: 0;
+  text-align: center;
+  color: var(--bad);
+  font-size: 0.9rem;
+}
+.empty dd {
+  color: var(--muted);
+  font-style: italic;
+  font-size: 0.9rem;
+}
+.empty dt {
+  opacity: 0.55;
+}

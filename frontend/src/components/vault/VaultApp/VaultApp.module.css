@@ -2,6 +2,13 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  transition: padding-right 0.35s var(--ease);
+}
+/* The dock takes the right edge; the page narrows beside it (on phones the dock covers the page instead). */
+@media (min-width: 761px) {
+  .docked {
+    padding-right: min(360px, 92vw);
+  }
 }
 .main {
   flex: 1;
@@ -43,22 +50,12 @@
 .stepHead h2 {
   font-size: 1.4rem;
 }
-.stepHead p {
-  max-width: 64ch;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
 .steps {
   scroll-margin-top: 12px;
 }
 .stepHead {
   justify-items: center;
   text-align: center;
-}
-.subHead {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
 }
 .kicker {
   font-family: var(--f-label);

@@ -920,8 +920,7 @@
 /* ---------- Theme hooks: mono labels, chip radius (Deep Lab) ---------- */
 .chip,
 .verdict,
-.vault,
-.hint {
+.vault {
   border-radius: var(--r-chip);
 }
 .chip,

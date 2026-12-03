@@ -2,7 +2,7 @@
 
 export type Basis = "X" | "Y";
 export type Rule = "all" | "threshold";
-export type Noise = "none" | "low" | "high";
+export type Noise = "none" | "high";
 
 export interface Holder {
   id: string;
@@ -15,8 +15,8 @@ export interface VaultConfig {
   rule: Rule;
   /** shares needed when rule is "threshold" */
   k: number;
-  /** id of the holder whose quantum link is tapped, or null */
-  eve: string | null;
+  /** ids of the holders whose quantum links Eve taps: none, one or several */
+  eve: string[];
   noise: Noise;
 }
 
@@ -35,7 +35,6 @@ export interface VaultKey {
   cipherHead: number[]; // first bytes of the encrypted PDF
   tag: number[]; // 16-byte GCM tag
   sealedSize: number; // nonce + ciphertext + tag
-  qrng: { jobs: number; bitsUsed: number; ms: number } | null; // how K was drawn (null in mock mode)
 }
 
 export interface Share {
@@ -44,10 +43,36 @@ export interface Share {
   bytes: number[];
 }
 
+/** ML-KEM-768: one public key. The private key dk stays with its owner and is never sent. */
+export interface KemKey {
+  owner: string; // a holder id, or "vault"
+  ekBytes: number; // 1,184
+  ekHead: number[]; // first bytes, for display
+}
+
+/** A share sealed with ML-KEM: the ciphertext ct plus the share under AES-GCM with L = HKDF(ss). */
+export interface Envelope {
+  holderId: string;
+  ctBytes: number; // 1,088
+  sealedBytes: number; // nonce + share + tag
+  opened: boolean;
+}
+
+/** Step 5.1: fresh key pairs for the vault and every holder, made once the shares exist. */
+export interface KemKeys {
+  vault: KemKey;
+  holders: KemKey[];
+}
+
+/** Step 5.3, any-k mode: each Shamir share sealed to its holder with L = HKDF(ss ‖ q). */
+export interface Sealing {
+  deliveries: Envelope[];
+}
+
 export interface ReconstructResult {
   ok: boolean; // the AES-GCM tag accepted the rebuilt key
   combined: number[]; // the key the shares produce
   have: number;
   need: number;
-  envelopeBytes: number | null; // one share sealed back to the vault with ML-KEM-768
+  envelopes: Envelope[]; // each present holder's sealed share
 }

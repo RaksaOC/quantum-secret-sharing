@@ -1,6 +1,7 @@
 import { ServiceError, type ErrorKind } from "@/services/ports";
+import type { ApiCode, ApiResponse } from "./dto";
 
-const KINDS: Record<number, ErrorKind> = { 404: "not_found", 409: "conflict", 422: "invalid" };
+const KINDS: Record<Exclude<ApiCode, "ok">, ErrorKind> = { invalid: "invalid", not_found: "not_found", conflict: "conflict", server: "server" };
 const FALLBACK: Record<ErrorKind, string> = {
   offline: "The backend is offline. Start it and try again.",
   not_found: "That vault no longer exists.",
@@ -9,12 +10,19 @@ const FALLBACK: Record<ErrorKind, string> = {
   server: "The backend failed. Please try again.",
 };
 
-/** FastAPI sends a string, or a list of { msg } for validation errors. */
-function detailText(body: unknown): string | null {
-  const detail = (body as { detail?: unknown } | null)?.detail;
-  if (typeof detail === "string" && detail) return detail;
-  if (Array.isArray(detail)) return detail.map((d) => d?.msg).filter(Boolean).join("; ") || null;
-  return null;
+/** The body as an envelope, or null when it isn't one (an empty body, or Next's own error page). */
+async function envelope<T>(res: Response): Promise<ApiResponse<T> | null> {
+  const body: unknown = await res.json().catch(() => null);
+  return body && typeof body === "object" && "code" in body && "status" in body ? (body as ApiResponse<T>) : null;
+}
+
+/** The error a failed response stands for. */
+async function failure(res: Response): Promise<ServiceError> {
+  const env = await envelope<never>(res);
+  // no envelope on a 5xx: Next answered itself because the backend is down
+  if (!env || env.code === "ok") return res.status >= 500 ? new ServiceError("offline", FALLBACK.offline) : new ServiceError("server", FALLBACK.server);
+  const kind = KINDS[env.code];
+  return new ServiceError(kind, env.message || FALLBACK[kind]);
 }
 
 async function send(path: string, init?: RequestInit): Promise<Response> {
@@ -24,26 +32,25 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
   } catch {
     throw new ServiceError("offline", FALLBACK.offline);
   }
-  if (res.ok) return res;
-  const detail = detailText(await res.json().catch(() => null));
-  // Next answers 500 itself, without a detail, when the backend is down
-  const kind = KINDS[res.status] ?? (res.status >= 500 && !detail ? "offline" : "server");
-  throw new ServiceError(kind, detail ?? FALLBACK[kind]);
+  if (!res.ok) throw await failure(res);
+  return res;
 }
 
-async function read<T>(body: Promise<T>): Promise<T> {
-  try {
-    return await body;
-  } catch {
-    throw new ServiceError("server", FALLBACK.server);
-  }
+/** A JSON call: unwraps the envelope and resolves to its data. */
+async function json<T>(path: string, init?: RequestInit): Promise<T> {
+  const env = await envelope<T>(await send(path, init));
+  if (env?.code !== "ok" || env.data === null) throw new ServiceError("server", FALLBACK.server);
+  return env.data;
 }
-
-const json = async <T>(path: string, init?: RequestInit): Promise<T> => read<T>((await send(path, init)).json());
 
 export const http = {
   json,
-  post: <T>(path: string, data: unknown) =>
-    json<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }),
-  blob: async (path: string, init?: RequestInit): Promise<Blob> => read((await send(path, init)).blob()),
+  post: <T>(path: string, data: unknown) => json<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }),
+  /** A file download (unlock): the bytes on success, the envelope only on an error. */
+  blob: async (path: string, init?: RequestInit): Promise<Blob> => {
+    const res = await send(path, init);
+    return res.blob().catch(() => {
+      throw new ServiceError("server", FALLBACK.server);
+    });
+  },
 };

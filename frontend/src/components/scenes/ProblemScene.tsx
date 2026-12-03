@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { HOLDERS } from "@/content/steps";
 import { cx } from "@/lib/cx";
 import { useTicker } from "@/lib/useTicker";
-import { LockIcon } from "./icons";
+import { LockIcon } from "@/components/ui/Icon";
 import s from "./scenes.module.css";
 
 /* Timeline: 0 whole key · 1 split and delivered · 2 one present · 3 two · 4–5 all three, open */

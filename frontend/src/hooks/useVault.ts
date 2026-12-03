@@ -3,15 +3,16 @@
 import { useRef, useState } from "react";
 import { DEFAULT_CONFIG, withChannel, type Channel } from "@/domain/participants";
 import type { Distribution } from "@/domain/protocol";
-import type { ReconstructResult, Rule, Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
+import type { KemKeys, ReconstructResult, Sealing, Rule, Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
 import { errorMessage, services } from "@/services";
 
-/** The six steps of the vault. What runs behind each one (quantum, post-quantum, classical) is in domain/layers.ts. */
+/** The seven steps of the vault. What runs behind each one (quantum, post-quantum, classical) is in domain/layers.ts. */
 export const STEPS = [
   { label: "Upload PDF", kind: "classical" },
   { label: "Encrypt", kind: "classical" },
   { label: "Distribute key", kind: "quantum" },
   { label: "Shares", kind: "classical" },
+  { label: "ML-KEM", kind: "post-quantum" },
   { label: "Reconstruct", kind: "classical" },
   { label: "Unlock", kind: "classical" },
 ] as const;
@@ -22,10 +23,20 @@ const BASE_SUBSTEPS: Substeps = {
   1: ["Make K", "Lock the PDF"],
   2: ["Entangle", "Measure one round", "All rounds", "Check for a spy"],
 };
-/** All-N mode also splits the shares step, following the slides: R, then M = K ⊕ R, then the shares. */
-export const substepsFor = (rule: Rule): Substeps => (rule === "all" ? { ...BASE_SUBSTEPS, 3: ["R from the rounds", "Mask M = K ⊕ R", "The shares"] } : BASE_SUBSTEPS);
+/** ML-KEM runs once the shares exist: key pairs, swap the public halves, then how a share travels. */
+const kemSubsteps = (rule: Rule) => ["Key pairs", "Swap public keys", rule === "all" ? "The way back" : "Send the shares out"] as const;
+/** The shares step, in small steps. All-N follows the slides: R, then M = K ⊕ R, then the shares.
+    Any-k first shows where each link key q comes from, then the Shamir shares. */
+export const substepsFor = (rule: Rule): Substeps =>
+  rule === "all"
+    ? {
+        ...BASE_SUBSTEPS,
+        3: ["R from the rounds", "Mask M = K ⊕ R", "The shares"],
+        4: kemSubsteps(rule),
+      }
+    : { ...BASE_SUBSTEPS, 3: ["Link keys q", "The shares"], 4: kemSubsteps(rule) };
 
-type Operation = "encrypt" | "distribute" | "reconstruct" | "unlock";
+type Operation = "encrypt" | "distribute" | "keygen" | "seal" | "reconstruct" | "unlock";
 
 /** One run of the vault: PDF → key → distribution → shares → reconstruct → unlock. Every step goes
     through services.vault (the backend, or the mock), never straight to fetch. */
@@ -37,10 +48,14 @@ export function useVault() {
   const [cfg, setCfgState] = useState<VaultConfig>(DEFAULT_CONFIG);
   const [dist, setDist] = useState<Distribution | null>(null);
   const [shares, setShares] = useState<Share[] | null>(null);
+  const [keys, setKeys] = useState<KemKeys | null>(null);
+  const [sealed, setSealed] = useState<Sealing | null>(null);
   const [present, setPresent] = useState<string[]>(DEFAULT_CONFIG.holders.map((h) => h.id));
   const [result, setResult] = useState<ReconstructResult | null>(null);
   const [opened, setOpened] = useState<VaultFile | null>(null);
   const [busy, setBusy] = useState<Operation | null>(null);
+  /** the distribute step is playing rounds right now */
+  const [measuring, setMeasuring] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pending = useRef<{ stale: boolean } | null>(null);
 
@@ -76,6 +91,8 @@ export function useVault() {
   const clearDistribution = () => {
     setDist(null);
     setShares(null);
+    setKeys(null);
+    setSealed(null);
     setResult(null);
     setOpened(null);
   };
@@ -98,7 +115,9 @@ export function useVault() {
   const setCfg = (patch: Partial<VaultConfig>) => {
     const next = { ...cfg, ...patch };
     next.k = Math.min(Math.max(2, next.k), next.holders.length);
-    if (next.eve && !next.holders.some((h) => h.id === next.eve)) next.eve = (next.holders[1] ?? next.holders[0]).id;
+    // Eve only taps lines that still exist, and stays on at least one while the channel is "Eavesdropper".
+    const tapped = next.eve.filter((id) => next.holders.some((h) => h.id === id));
+    next.eve = next.eve.length && !tapped.length ? [(next.holders[1] ?? next.holders[0]).id] : tapped;
     invalidate();
     setCfgState(next);
     setPresent(next.holders.map((h) => h.id));
@@ -106,6 +125,12 @@ export function useVault() {
   };
 
   const setChannel = (ch: Channel) => setCfg(withChannel(cfg, ch));
+  /** Tap or untap one holder's line. The last tapped line stays tapped. */
+  const toggleTap = (id: string) => {
+    const on = cfg.eve.includes(id);
+    if (on && cfg.eve.length === 1) return;
+    setCfg({ eve: on ? cfg.eve.filter((x) => x !== id) : [...cfg.eve, id] });
+  };
 
   /** Resolves true once new rounds are in, so the caller can start playing them. */
   const distributeKey = async () => {
@@ -114,6 +139,8 @@ export function useVault() {
       "distribute",
       () => {
         setShares(null);
+        setKeys(null);
+        setSealed(null);
         setResult(null);
         setOpened(null);
         return services.vault.distribute(vkey, cfg);
@@ -123,6 +150,27 @@ export function useVault() {
         setShares(shares);
       },
     );
+  };
+
+  /** 5.1: everyone makes an ML-KEM key pair. New keys mean any sealed share must be sealed again. */
+  const keygen = async () => {
+    if (!vkey || !shares) return false;
+    return run(
+      "keygen",
+      () => {
+        setSealed(null);
+        setResult(null);
+        setOpened(null);
+        return services.vault.keygen(vkey, cfg);
+      },
+      setKeys,
+    );
+  };
+
+  /** 5.3, any-k mode: the vault seals each share to its holder. */
+  const seal = async () => {
+    if (!vkey || !keys || cfg.rule === "all") return false;
+    return run("seal", () => services.vault.seal(vkey, cfg), setSealed);
   };
 
   const togglePresent = (id: string) => {
@@ -151,10 +199,13 @@ export function useVault() {
   };
 
   /** Furthest step the user may open. */
-  const reachable = !file ? 0 : !vkey ? 1 : !shares ? 2 : !result?.ok ? 4 : 5;
+  /** The ML-KEM step is done once keys exist, and (any-k) the shares are sealed. */
+  const kemDone = Boolean(keys) && (cfg.rule === "all" || Boolean(sealed));
+  const reachable = !file ? 0 : !vkey ? 1 : !shares ? 2 : !kemDone ? 4 : !result?.ok ? 5 : 6;
   /** Furthest small step inside step `s`. */
   const substeps = substepsFor(cfg.rule);
-  const subReachable = (s: number) => (s === 1 ? (vkey ? 1 : 0) : s === 2 ? (dist ? 3 : 0) : s === 3 && substeps[3] ? (shares ? 2 : 0) : 0);
+  const subReachable = (s: number) =>
+    s === 1 ? (vkey ? 1 : 0) : s === 2 ? (dist ? 3 : 0) : s === 3 && substeps[3] ? (shares ? substeps[3].length - 1 : 0) : s === 4 ? (keys ? 2 : 0) : 0;
 
   /** Open step `s`. A finished step opens on its last small step, a new one on its first. */
   const go = (s: number, at?: number) => {
@@ -210,8 +261,13 @@ export function useVault() {
     cfg,
     setCfg,
     setChannel,
+    toggleTap,
     dist,
     shares,
+    keys,
+    keygen,
+    sealed,
+    seal,
     distributeKey,
     present,
     togglePresent,
@@ -220,6 +276,8 @@ export function useVault() {
     opened,
     unlock,
     busy,
+    measuring,
+    setMeasuring,
     error,
     restart,
   };

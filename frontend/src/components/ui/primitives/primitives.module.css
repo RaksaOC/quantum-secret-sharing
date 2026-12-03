@@ -8,9 +8,6 @@
   font-weight: 500;
   color: var(--muted);
 }
-.muted {
-  color: var(--muted);
-}
 .small {
   font-size: 0.86rem;
   color: var(--muted);
@@ -32,18 +29,6 @@
   font-size: 0.8rem;
   font-weight: 500;
   white-space: nowrap;
-}
-.chipHit {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-.chipOutline {
-  background: transparent;
-  border: 1px solid var(--line);
-  text-transform: capitalize;
-}
-.chipOutline.chipHit {
-  border-color: var(--accent-mid);
 }
 
 .btn {
@@ -91,11 +76,6 @@
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--accent-text);
-}
-
-.field {
-  display: grid;
-  gap: 6px;
 }
 .input {
   width: 100%;

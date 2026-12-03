@@ -6,6 +6,7 @@ ML-KEM never reports a wrong ct or key (implicit rejection), so a mismatch shows
 later, as an AES-GCM tag failure.
 """
 
+import random
 from dataclasses import dataclass
 
 from cryptography.exceptions import InvalidTag
@@ -27,14 +28,21 @@ class Envelope:
     sealed: aes.Sealed
     """The share under AES-GCM with the derived key L."""
 
-    @property
-    def size(self) -> int:
-        return len(self.ct) + len(self.sealed.nonce) + len(self.sealed.ciphertext)
+
+SEED_BYTES = 64
+"""FIPS 203 key generation is a fixed calculation from a 64-byte seed (d ‖ z): the seed is its only randomness."""
 
 
-def generate_keypair() -> MLKEM768PrivateKey:
-    """A fresh ML-KEM-768 key pair; .public_key() is the 1,184-byte encapsulation key."""
-    return MLKEM768PrivateKey.generate()
+def generate_keypair(rng: random.Random | None = None) -> MLKEM768PrivateKey:
+    """A fresh ML-KEM-768 key pair; .public_key() is the 1,184-byte encapsulation key.
+
+    With rng (the project's QRNG) the 64-byte seed comes from it and ML-KEM's own KeyGen turns it into
+    the key pair, the same lattice maths as generate(). Without rng, the OS random generator picks the seed.
+    Encapsulation still draws its randomness from the OS: the library offers no way to pass it in.
+    """
+    if rng is None:
+        return MLKEM768PrivateKey.generate()
+    return MLKEM768PrivateKey.from_seed_bytes(rng.randbytes(SEED_BYTES))
 
 
 def context(vault_id: str, x: int, ct: bytes = b"") -> bytes:

@@ -13,6 +13,7 @@ export interface KeyMaterial {
   r: number[][]; // r_i per holder
   S: number[][]; // S_i per holder
   K: number[];
+  rounds: number[]; // the round each column came from
 }
 
 export const toBits = (bytes: number[]) => bytes.flatMap((b) => Array.from({ length: 8 }, (_, i) => (b >> (7 - i)) & 1));
@@ -27,7 +28,28 @@ export function keyMaterial(dist: Distribution, holders: number, key: number[]):
   const r = Array.from({ length: holders }, (_, i) => rounds.map((x) => x.bits[i + 1]));
   const M = xor(K, R);
   const S = r.map((ri, i) => (i === 0 ? xor(M, ri) : ri));
-  return { R, M, r, S, K };
+  return { R, M, r, S, K, rounds: rounds.map((x) => x.index) };
+}
+
+/** How one holder's link carries their link key q (any-k mode). The same lock as all-N with one holder:
+     R = d ⊕ p over the link's key rounds     M = q ⊕ R (public)     the holder takes q = M ⊕ r */
+export interface LinkKeyMaterial {
+  q: number[]; // 256 bits, drawn by the vault from the QRNG
+  R: number[];
+  M: number[];
+  r: number[]; // the holder's results
+  got: number[]; // M ⊕ r: the holder's copy of q
+  rounds: number[];
+}
+
+export function linkKeyMaterial(dist: Distribution, holder: number, key: number[]): LinkKeyMaterial | null {
+  const q = toBits(key);
+  const rounds = dist.rounds.filter((r) => r.kept && !r.check && r.parties.length === 2 && r.parties[1] === holder).slice(0, q.length);
+  if (rounds.length < q.length) return null;
+  const R = rounds.map((r) => r.bits[0] ^ r.parity);
+  const r = rounds.map((x) => x.bits[1]);
+  const M = xor(q, R);
+  return { q, R, M, r, got: xor(M, r), rounds: rounds.map((x) => x.index) };
 }
 
 /** True when the rebuilt shares are exactly the ones the vault handed out (so the picture is the real one). */

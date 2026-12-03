@@ -1,25 +1,36 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useState } from "react";
 import { MathML, colored, mi, mn, mo, msub } from "@/components/ui/MathML";
 import { keyMaterial, matchesShares, toBits } from "@/domain/keyMaterial";
 import type { Vault } from "@/hooks/useVault";
-import { BitString } from "../BitString";
-import { KeyFlow } from "../KeyFlow";
+import { BitString, ShowAll } from "../BitString";
+import { KeyFlow, LinkKeyFlow } from "../KeyFlow";
 import { HolderAvatar, holderColor } from "../HolderAvatar";
 import styles from "./SharesStep.module.css";
 
+const SHARE_BITS = 48; // bits per share card at first
 const sub = (n: number) => String(n).replace(/\d/g, (d) => "₀₁₂₃₄₅₆₇₈₉"[+d]);
 
 /** Step 4: what each participant now holds, and how the shares fit together. */
 export function SharesStep({ vault }: { vault: Vault }) {
   const { cfg, shares, vkey } = vault;
+  const [open, setOpen] = useState<string[]>([]); // share cards showing all their bits
   if (!shares || !vkey) return null;
+  const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
   const all = cfg.rule === "all";
   const km = all && vault.dist ? keyMaterial(vault.dist, cfg.holders.length, vkey.key) : null;
   const real = km && matchesShares(km, shares, cfg.holders.map((h) => h.id)) ? km : null;
 
   const stage = real ? (Math.min(vault.sub, 2) as 0 | 1 | 2) : 2;
+  // any-k, 4.1: where each link key q comes from (needs the real backend's link rounds and keys)
+  if (!all && vault.sub === 0 && vault.dist?.linkKeys)
+    return (
+      <div className={styles.wrap}>
+        <LinkKeyFlow dist={vault.dist} holders={cfg.holders} />
+      </div>
+    );
 
   return (
     <div className={styles.wrap}>
@@ -78,7 +89,12 @@ export function SharesStep({ vault }: { vault: Vault }) {
                   {all ? `S${sub(i + 1)}` : `(${share.x}, y${sub(i + 1)})`}
                 </span>
               </div>
-              <BitString bits={toBits(share.bytes)} max={48} color={holderColor(cfg.holders, h.id)} />
+              <BitString
+                bits={toBits(share.bytes)}
+                max={open.includes(h.id) ? share.bytes.length * 8 : SHARE_BITS}
+                color={holderColor(cfg.holders, h.id)}
+                more={<ShowAll all={open.includes(h.id)} first={SHARE_BITS} total={share.bytes.length * 8} onToggle={() => toggle(h.id)} />}
+              />
             </motion.article>
           );
         })}

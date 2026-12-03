@@ -7,6 +7,7 @@
 }
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
 }
@@ -26,9 +27,12 @@
 .of {
   color: var(--muted);
   font-size: 0.85rem;
+  white-space: nowrap;
 }
 .outcome {
   margin-left: auto;
+  align-self: center; /* level with the dropdown beside it */
+  white-space: nowrap;
   padding: 3px 10px;
   border-radius: var(--r-chip);
   font-size: 0.8rem;
@@ -64,7 +68,9 @@
   gap: 10px;
   padding: 8px 8px;
   border-radius: 10px;
-  transition: background 0.2s, opacity 0.2s;
+  transition:
+    background 0.2s,
+    opacity 0.2s;
 }
 .num {
   display: grid;
@@ -222,12 +228,37 @@
   color: var(--muted);
   font-size: 0.8rem;
 }
-.note {
-  color: var(--muted);
-  font-size: 0.76rem;
-}
 .skipped {
   padding: 8px 8px 8px 42px;
   color: var(--muted);
   font-size: 0.84rem;
+}
+
+/* top right: whatever the caller puts there */
+.aside {
+  margin-left: auto;
+  align-self: center;
+}
+.outcome + .aside {
+  margin-left: 0;
+}
+
+/* wide: the five stages side by side */
+@media (min-width: 900px) {
+  .wide .stages {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 8px;
+  }
+  .wide .ghz {
+    max-width: 100%;
+    font-size: 1.05rem;
+  }
+  .wide .stage {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .wide .skipped {
+    grid-column: span 2;
+    align-self: start;
+  }
 }

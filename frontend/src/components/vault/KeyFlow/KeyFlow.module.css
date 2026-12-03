@@ -8,6 +8,7 @@
 .head {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 16px;
 }
@@ -18,13 +19,17 @@
   font-size: calc(0.72rem * var(--label-scale));
   color: var(--muted);
 }
-.hint {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
 .rows {
   display: grid;
   gap: 6px;
+}
+/* every bit shown: the bits wrap in their column (rows are the same length, so columns stay lined up), the note goes underneath */
+.all .row {
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 4px 16px;
+}
+.all .note {
+  grid-column: 2;
 }
 .row {
   display: grid;
@@ -75,4 +80,33 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }
+}
+
+/* any-k: whose link */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tab:hover {
+  color: var(--ink);
+}
+.tabOn {
+  color: var(--ink);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }

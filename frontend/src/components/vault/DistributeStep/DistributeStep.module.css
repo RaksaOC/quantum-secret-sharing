@@ -19,34 +19,6 @@
   display: grid;
   gap: 20px;
 }
-.facts {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.facts li {
-  position: relative;
-  padding-left: 18px;
-  color: var(--body);
-  font-size: 0.9rem;
-  line-height: 1.5;
-}
-.facts li::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 0.6em;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-.facts b {
-  color: var(--ink);
-  font-weight: 600;
-}
 .go {
   height: 46px;
 }
@@ -83,12 +55,10 @@
   font-size: 0.76rem;
   color: var(--muted);
 }
-.eq code {
-  color: var(--muted);
-  font-size: 0.82rem;
-}
 .verdict {
   display: grid;
+  justify-items: center;
+  text-align: center;
   gap: 8px;
   padding: 16px 18px;
   border-radius: var(--r-in);
@@ -122,27 +92,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-.controls {
-  display: grid;
-  gap: 12px;
-  padding: 14px;
-  border-radius: var(--r-in);
-  background: var(--bg);
-}
-.transport {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
 .play {
   min-width: 96px;
-}
-.icon {
-  width: 40px;
-  padding: 0;
-  font-size: 1.2rem;
 }
 .skip {
   margin-left: auto;
@@ -150,41 +101,6 @@
 .skip:disabled {
   opacity: 0.4;
   cursor: default;
-}
-.slider {
-  display: grid;
-  gap: 6px;
-  font-size: 0.84rem;
-  color: var(--muted);
-}
-.slider b {
-  font-family: var(--f-mono);
-  font-weight: 500;
-  color: var(--ink);
-}
-.slider input {
-  width: 100%;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-.hint {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-.slider b.plain {
-  font-family: var(--f-body);
-  font-weight: 600;
-}
-.sliders {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 20px;
-}
-@media (max-width: 520px) {
-  .sliders {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .error {
@@ -222,11 +138,6 @@
 .fBad {
   border-color: color-mix(in srgb, var(--bad) 50%, transparent);
 }
-.single {
-  display: grid;
-  gap: 16px;
-  grid-column: 1 / -1;
-}
 .below {
   display: grid;
   gap: 16px;
@@ -258,29 +169,13 @@
   font-size: 0.75rem;
   font-weight: 700;
 }
-.collectedNote {
-  font-size: 0.8rem;
-  color: var(--muted);
-}
 .full {
   grid-column: 1 / -1;
-}
-.split {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
 }
 .col {
   display: grid;
   gap: 16px;
   min-width: 0;
-}
-@media (max-width: 900px) {
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 .sumRow {
   position: relative;
@@ -299,4 +194,105 @@
   font-size: 0.76rem;
   font-weight: 600;
   color: var(--ink);
+}
+
+/* 3.4, any-k: each holder's link on its own */
+.links {
+  display: grid;
+  gap: 6px;
+}
+.linkRow {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto 52px 64px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--r-in);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+.linkWorst {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.linkName {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.linkTests {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.linkRow b {
+  font-family: var(--f-mono);
+  text-align: right;
+}
+.linkChip {
+  justify-self: end;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.linkOk {
+  color: var(--ok);
+}
+.linkBad {
+  color: var(--bad);
+}
+@media (max-width: 520px) {
+  .linkRow {
+    grid-template-columns: 22px minmax(0, 1fr) 52px 64px;
+  }
+  .linkTests {
+    display: none;
+  }
+}
+
+/* 3.4: pick the tests, then one round's check */
+.picking {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 20px;
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.pickMap {
+  display: grid;
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .picking {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pickRatio {
+  color: var(--ink);
+}
+/* 3.4 below the map: where the rounds went (bars | error rate), then the collected bits and the verdict, full width */
+.after {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 16px;
+}
+.went {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .went {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* 3.4 right side before the tests have run: the three steps the user clicks through */
+.pipe {
+  padding: 8px 4px;
 }

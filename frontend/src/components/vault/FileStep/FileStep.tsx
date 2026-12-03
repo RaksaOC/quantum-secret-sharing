@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { useRef, useState } from "react";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
-import { SAMPLE_FILES } from "@/data/shared/files";
+import { SAMPLE_FILES, loadSample, type Sample } from "@/data/shared/samples";
 import { fileKind, fileSize, fromFile } from "@/domain/format";
 import type { VaultFile } from "@/domain/vault";
 import type { DataSource } from "@/services/ports";
-import { FileIcon } from "../FilePreview";
+import { FileIcon, FilePreview } from "../FilePreview";
 import styles from "./FileStep.module.css";
 
 /** Step 1: the PDF to put in the vault. */
@@ -15,6 +16,7 @@ export function FileStep({ file, onFile, source }: { file: VaultFile | null; onF
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [viewing, setViewing] = useState(false);
   const take = (f: File | undefined) => {
     if (!f) return;
     try {
@@ -24,20 +26,39 @@ export function FileStep({ file, onFile, source }: { file: VaultFile | null; onF
       setError(e instanceof Error ? e.message : "That file couldn't be opened.");
     }
   };
-  const samples = useMemo(() => SAMPLE_FILES.map((s) => ({ id: s.id, label: s.label, file: s.make() })), []);
+  const [loading, setLoading] = useState<string | null>(null);
+  const pickSample = async (s: Sample) => {
+    setLoading(s.id);
+    try {
+      onFile(await loadSample(s));
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That sample couldn't be loaded.");
+    } finally {
+      setLoading(null);
+    }
+  };
 
   return (
     <div className={styles.wrap}>
       {file ? (
         <div className={styles.picked}>
-          <FileIcon kind={fileKind(file)} />
+          <span className={styles.bigIcon}>
+            <FileIcon kind={fileKind(file)} />
+          </span>
           <div className={styles.meta}>
             <b>{file.name}</b>
             <span>{fileSize(file.size)} · ready to encrypt</span>
           </div>
-          <button className={ui.textBtn} onClick={() => onFile(null)}>
-            Change
-          </button>
+          <div className={styles.actions}>
+            <button type="button" className={cx(ui.btn, ui.primary, styles.change)} onClick={() => setViewing(true)}>
+              View file
+            </button>
+            <button type="button" className={cx(ui.btn, ui.ghost, styles.change)} onClick={() => onFile(null)}>
+              Change file
+            </button>
+          </div>
+          <AnimatePresence>{viewing && <FilePreview file={file} note="not encrypted yet" onClose={() => setViewing(false)} />}</AnimatePresence>
         </div>
       ) : (
         <button
@@ -79,17 +100,15 @@ export function FileStep({ file, onFile, source }: { file: VaultFile | null; onF
         <div className={styles.samples}>
           <span className={styles.label}>Or use a sample PDF</span>
           <div className={styles.row}>
-            {samples.map(({ id, label, file: f }) => {
-              return (
-                <button key={id} type="button" className={styles.sample} onClick={() => onFile(f)}>
-                  <FileIcon kind={fileKind(f)} small />
-                  <span>
-                    <b>{label}</b>
-                    <i>{f.name}</i>
-                  </span>
-                </button>
-              );
-            })}
+            {SAMPLE_FILES.map((s) => (
+              <button key={s.id} type="button" className={styles.sample} onClick={() => pickSample(s)} disabled={loading !== null} aria-busy={loading === s.id}>
+                <FileIcon kind="pdf" small />
+                <span>
+                  <b>{s.label}</b>
+                  <i>{loading === s.id ? "Loading…" : s.name}</i>
+                </span>
+              </button>
+            ))}
           </div>
         </div>
       )}

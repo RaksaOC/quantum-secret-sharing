@@ -1,13 +1,17 @@
 /* Ports: what the UI needs from "the backend", as interfaces. Hooks and components only use these,
    so the real API (src/data/api) and the mock (src/data/mock) are interchangeable. */
 import type { Distribution } from "@/domain/protocol";
-import type { ReconstructResult, Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
+import type { KemKeys, ReconstructResult, Sealing, Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
 
 export interface VaultService {
   /** Step 2: K from the QRNG, then AES-256-GCM over the file. */
   create(file: VaultFile): Promise<VaultKey>;
   /** Step 3: the quantum distribution. Shares only exist if the checks passed. */
   distribute(vault: VaultKey, cfg: VaultConfig): Promise<{ dist: Distribution; shares: Share[] | null }>;
+  /** Step 5.1: ML-KEM-768 key generation for the vault and every holder. */
+  keygen(vault: VaultKey, cfg: VaultConfig): Promise<KemKeys>;
+  /** Step 5.3, any-k mode: seal each share to its holder (ML-KEM + quantum link key). */
+  seal(vault: VaultKey, cfg: VaultConfig): Promise<Sealing>;
   /** Step 5: the present holders send their shares back (sealed with ML-KEM) and the vault combines them. */
   reconstruct(vault: VaultKey, cfg: VaultConfig, shares: Share[], present: string[]): Promise<ReconstructResult>;
   /** Step 6: AES-GCM decrypt with the rebuilt key. Resolves to the decrypted file. */
@@ -15,7 +19,6 @@ export interface VaultService {
 }
 
 export interface Health {
-  ok: boolean;
   qiskit: string | null;
   qiskitAer: string | null;
   cryptography: string | null;

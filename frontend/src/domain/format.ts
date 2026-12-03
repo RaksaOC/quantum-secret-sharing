@@ -3,14 +3,6 @@ import type { VaultFile } from "./vault";
 
 const toHex = (bytes: number[]) => bytes.map((b) => b.toString(16).padStart(2, "0")).join("");
 
-/** Short public fingerprint of a key (safe to show: it doesn't reveal the key). */
-export function fingerprint(bytes: number[]) {
-  let h = 0x811c9dc5;
-  for (const b of bytes) h = Math.imul(h ^ b, 0x01000193);
-  const hex = (h >>> 0).toString(16).padStart(8, "0");
-  return `${hex.slice(0, 4)} ${hex.slice(4)}`;
-}
-
 export const hex = (bytes: number[], max = bytes.length) =>
   toHex(bytes.slice(0, max))
     .replace(/(.{4})/g, "$1 ")
@@ -22,8 +14,6 @@ export const bin = (bytes: number[], max = bytes.length) =>
     .slice(0, max)
     .map((b) => b.toString(2).padStart(8, "0"))
     .join(" ") + (bytes.length > max ? " …" : "");
-
-export const bytesOf = (h: string) => (h.match(/../g) ?? []).map((b) => parseInt(b, 16));
 
 export function fileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;

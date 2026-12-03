@@ -7,6 +7,7 @@ import { bin, fileKind, fileSize } from "@/domain/format";
 import type { VaultFile } from "@/domain/vault";
 import type { Vault } from "@/hooks/useVault";
 import { cx } from "@/lib/cx";
+import { BitString, ShowAll, useShowAll } from "../BitString";
 import { FileIcon } from "../FilePreview";
 import styles from "./EncryptStep.module.css";
 
@@ -83,14 +84,7 @@ export function EncryptStep({ vault }: { vault: Vault }) {
                     <span>{fileSize(vkey.sealedSize)} · unreadable without K</span>
                   </div>
                 </div>
-                <dl className={styles.dl}>
-                  <dt>nonce</dt>
-                  <dd>{bin(vkey.nonce, 3)}</dd>
-                  <dt>data</dt>
-                  <dd>{bin(vkey.cipherHead, 3)}</dd>
-                  <dt>tag</dt>
-                  <dd>{bin(vkey.tag, 3)}</dd>
-                </dl>
+                <SealedParts nonce={vkey.nonce} data={vkey.cipherHead} tag={vkey.tag} dataBytes={vkey.sealedSize - vkey.nonce.length - vkey.tag.length} />
               </motion.div>
             ) : vkey ? (
               <div className={styles.body}>
@@ -142,6 +136,47 @@ function Arrow({ dir, on, label, delay = 0, className }: { dir: "right" | "down"
         <path d="M2 1.5 9 6l-7 4.5z" fill="currentColor" />
       </svg>
       <span className={styles.arrowLabel}>{label}</span>
+    </div>
+  );
+}
+
+const FIRST = 24; // bits per row before Show all
+
+const toBits = (bytes: number[]) => bytes.flatMap((b) => Array.from({ length: 8 }, (_, k) => (b >> (7 - k)) & 1));
+
+/** What AES-GCM hands back: nonce, ciphertext (only its first bytes come from the backend) and tag. Show all opens every row. */
+function SealedParts({ nonce, data, tag, dataBytes }: { nonce: number[]; data: number[]; tag: number[]; dataBytes: number }) {
+  const longest = Math.max(nonce.length, data.length, tag.length) * 8;
+  const view = useShowAll(FIRST, longest);
+  const rows: [string, number[], number][] = [
+    ["nonce", nonce, nonce.length * 8],
+    ["data", data, dataBytes * 8],
+    ["tag", tag, tag.length * 8],
+  ];
+  return (
+    <div className={styles.parts}>
+      <ShowAll all={view.all} first={FIRST} total={longest} onToggle={view.toggle} text={["Show more bits", "Show less"]} />
+      <dl className={styles.dl}>
+        {rows.map(([name, bytes, total]) => {
+          const bits = toBits(bytes);
+          const shown = Math.min(view.max, bits.length);
+          return (
+            <div key={name} className={styles.part}>
+              <dt>{name}</dt>
+              <dd>
+                <BitString
+                  bits={bits}
+                  max={shown}
+                  color="var(--ink)"
+                  label={`${name}, ${total} bits`}
+                  // the data row counts the whole ciphertext, not just the bytes shown
+                  more={total > shown ? <em>+{(total - shown).toLocaleString("en-US")}</em> : null}
+                />
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
     </div>
   );
 }

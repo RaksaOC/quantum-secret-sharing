@@ -11,14 +11,6 @@
   border-radius: var(--r-card);
   background: var(--card);
 }
-.head {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-.head h3 {
-  font-size: 1.1rem;
-}
 .need {
   color: var(--muted);
   font-size: 0.86rem;
@@ -69,10 +61,6 @@
   align-items: center;
   gap: 10px;
 }
-.hint {
-  color: var(--muted);
-  font-size: 0.84rem;
-}
 .go {
   height: 44px;
 }
@@ -101,11 +89,6 @@
   margin-top: 4px;
   padding-top: 8px;
   border-top: 1px dashed var(--line);
-}
-.working {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 0.86rem;
 }
 .verdict {
   display: grid;
@@ -154,7 +137,9 @@
 .one {
   color: var(--one);
 }
-.gap {
+.byte {
+  display: inline-flex;
+  white-space: nowrap;
   margin-right: 1.1ch;
 }
 .empty {
@@ -168,4 +153,34 @@
 .diff {
   color: #fff;
   background: color-mix(in srgb, var(--bad) 75%, transparent);
+}
+
+/* the ML-KEM envelope each share came back in */
+.env {
+  grid-column: 3;
+  margin-top: -6px;
+  color: var(--muted);
+  font-family: var(--f-mono);
+  font-size: 0.7rem;
+}
+.env :global(math) {
+  font-size: 0.95rem;
+}
+
+/* once combined: the show-all toggle, and picking a column (all-N) */
+.combineHead {
+  display: flex;
+  justify-content: flex-end;
+}
+.pickable .bit {
+  cursor: pointer;
+  border-radius: 3px;
+}
+.pickable .bit:hover {
+  background: var(--faint);
+}
+.bits .picked {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
 }

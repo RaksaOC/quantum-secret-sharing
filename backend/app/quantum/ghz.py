@@ -19,23 +19,6 @@ def build_ghz(n_qubits: int) -> QuantumCircuit:
     return qc
 
 
-def build_teaching_circuit(n_qubits: int, secret_bit: int) -> QuantumCircuit:
-    """Teaching mode: hide one bit s in the GHZ phase, read it back as a parity.
-
-        GHZ -> Z on qubit 0 if s == 1 -> H on every qubit -> measure all
-
-    Only bitstrings whose XOR equals s can appear: each result alone is a fair coin.
-    """
-    assert secret_bit in (0, 1)
-    qc = build_ghz(n_qubits)
-    if secret_bit == 1:
-        qc.z(0)                      # (|0…0> − |1…1>)/√2: the secret is the sign
-    for q in range(n_qubits):
-        qc.h(q)                      # the H layer turns the sign into a parity
-    qc.measure_all()
-    return qc
-
-
 def bits_from_string(s: str, n: int) -> list[int]:
     """'0001' -> [1, 0, 0, 0]. Qiskit writes qubit 0 on the right; our lists are dealer first."""
     return [int(s[-1 - q]) for q in range(n)]

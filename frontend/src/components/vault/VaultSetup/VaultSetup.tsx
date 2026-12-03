@@ -4,8 +4,10 @@ import { Segmented } from "@/components/ui/Segmented";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
 import { CHANNELS, EXTRA_HOLDERS, channelOf, type Channel } from "@/domain/participants";
+import { NOISE_LEVEL } from "@/domain/protocol";
 import type { Rule } from "@/domain/vault";
 import type { Vault } from "@/hooks/useVault";
+import { NoiseIcon } from "../GhzCircuit";
 import { HolderAvatar, holderColor } from "../HolderAvatar";
 import styles from "./VaultSetup.module.css";
 
@@ -38,12 +40,7 @@ export function VaultSetup({ vault }: { vault: Vault }) {
                 onChange={(e) => setCfg({ holders: cfg.holders.map((x) => (x.id === h.id ? { ...x, name: e.target.value } : x)) })}
                 aria-label="Participant name"
               />
-              <button
-                className={styles.remove}
-                onClick={() => setCfg({ holders: cfg.holders.filter((x) => x.id !== h.id) })}
-                disabled={n <= 2}
-                aria-label={`Remove ${h.name}`}
-              >
+              <button className={styles.remove} onClick={() => setCfg({ holders: cfg.holders.filter((x) => x.id !== h.id) })} disabled={n <= 2} aria-label={`Remove ${h.name}`}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <path d="M6 6l12 12M18 6 6 18" />
                 </svg>
@@ -88,14 +85,52 @@ export function VaultSetup({ vault }: { vault: Vault }) {
       <div className={styles.block}>
         <span className={ui.label}>Channel</span>
         <Segmented<Channel> value={channel} options={CHANNELS} onChange={vault.setChannel} label="Channel" />
-        {channel !== "normal" && (
-          <span className={styles.note}>
-            {channel === "eve"
-              ? `Eve measures the qubits going to ${cfg.holders.find((h) => h.id === cfg.eve)?.name ?? "a participant"}.`
-              : CHANNELS.find((c) => c.value === channel)?.note}
-          </span>
-        )}
+        {channel === "eve" && <EveBox vault={vault} />}
+        {channel === "noisy" && <NoiseBox />}
       </div>
+    </div>
+  );
+}
+
+const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
+/** Eve on one or more lines: pick whose. */
+function EveBox({ vault }: { vault: Vault }) {
+  const { cfg } = vault;
+  const k = cfg.eve.length;
+  return (
+    <div className={cx(styles.box, styles.eveBox)}>
+      <b className={styles.boxTitle}>Eve is listening</b>
+      <div className={styles.taps}>
+        {cfg.holders.map((h) => {
+          const on = cfg.eve.includes(h.id);
+          return (
+            <button key={h.id} className={cx(styles.tap, on && styles.tapOn)} aria-pressed={on} onClick={() => vault.toggleTap(h.id)} disabled={on && k === 1}>
+              <HolderAvatar holder={h} color={holderColor(cfg.holders, h.id)} size={20} />
+              {h.name || "?"}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** The noisy channel's two numbers, with the marks the circuit uses for them. */
+function NoiseBox() {
+  return (
+    <div className={cx(styles.box, styles.noiseBox)}>
+      <b className={styles.boxTitle}>Noisy channel</b>
+      <dl className={styles.params}>
+        <dt>
+          <NoiseIcon kind="gate" /> <i>p</i> = {pct(NOISE_LEVEL.p)}
+        </dt>
+        <dd>chance each gate scrambles its qubit</dd>
+        <dt>
+          <NoiseIcon kind="readout" /> <i>r</i> = {pct(NOISE_LEVEL.r)}
+        </dt>
+        <dd>chance each measured bit flips</dd>
+      </dl>
     </div>
   );
 }

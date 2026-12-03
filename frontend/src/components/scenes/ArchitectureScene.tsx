@@ -14,7 +14,7 @@ export function ArchitectureScene() {
       <div className={s.arch}>
         <Layer title="Browser · Next.js" path="frontend/src" chips={PAGES} delay={0} />
         <Connector label="/api/* proxy (next.config.ts)" />
-        <Layer title="FastAPI" path="backend/app/api → services" chips={["vault", "comparison", "health ✓"]} delay={0.15} />
+        <Layer title="FastAPI" path="backend/app/api → services" chips={["vault", "comparison", "health"]} delay={0.15} />
         <Connector label="services orchestrate" reverse />
         <div className={s.twoCol}>
           <Layer title="Quantum · Qiskit Aer" path="app/quantum" chips={["ghz", "bases", "hbb", "sifting", "eve", "noise"]} delay={0.3} />

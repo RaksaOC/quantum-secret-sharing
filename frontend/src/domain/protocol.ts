@@ -1,18 +1,17 @@
 /* The protocol's rules and the shapes the vault UI draws: rounds, the running tally, the verdict.
    Pure: the rounds themselves come from a VaultService (Qiskit Aer, or the mock). */
 import { merminBounds } from "./layers";
-import type { Basis, Noise, VaultConfig } from "./vault";
+import type { Basis, VaultConfig } from "./vault";
 
 /** Abort when more than 11% of check rounds disagree (the usual QKD bound). */
 export const THRESHOLD = 0.11;
 export const TOTAL_ROUNDS = 1024;
 export const KEY_BITS = 256;
+/** Where a round's animation shows the measured results (0 → 1 through the round). */
+export const RESULT_AT = 0.8;
 
-export const NOISE: Record<Noise, { label: string; p: number; description: string }> = {
-  none: { label: "Clean", p: 0.004, description: "Almost perfect links, like a short lab fibre." },
-  low: { label: "Some noise", p: 0.035, description: "A few qubits flip on the way. Error correction fixes them." },
-  high: { label: "Very noisy", p: 0.21, description: "So many flips that a spy can't be ruled out." },
-};
+/** The noisy channel, as the backend simulates it (backend/app/quantum/noise.py). */
+export const NOISE_LEVEL = { p: 0.06, r: 0.03 };
 
 /** Error rate a spy causes: measuring a GHZ qubit in the wrong basis breaks the correlation in 1 of 4 check rounds. */
 export const SPY_ERROR = 0.25;
@@ -26,20 +25,8 @@ export interface Round {
   check: boolean; // kept round sacrificed to test for errors
   bits: number[]; // everyone's measurement result, dealer first
   parity: number; // kept rounds: what the XOR of all results must be, (Y count / 2) mod 2
-  flipped: number | null; // holder Eve disturbed in this round, if the break was hers
   broken: boolean; // kept round whose XOR breaks the rule (visible to the simulator, even on key rounds)
   error: boolean | null; // only for check rounds
-}
-
-/** What the backend run reports beyond the rounds. */
-export interface RunInfo {
-  ms: number;
-  qrngJobs: number;
-  nQubits: number;
-  noise: { p: number; r: number };
-  mitigated: { e: number; S: number | null } | null;
-  links: { holderId: string; errorRate: number; accepted: boolean; delivered: boolean }[] | null;
-  maskHex: string | null;
 }
 
 export interface Distribution {
@@ -53,9 +40,11 @@ export interface Distribution {
   /** Mermin value S estimated from the test rounds, and its quantum and classical maxima */
   mermin: { S: number; quantum: number; classical: number };
   /** any-k mode: each holder has their own 2-qubit link; e is the worst link's */
-  worstLink: { holder: number; checks: number; errors: number } | null;
-  /** set when the rounds came from the backend */
-  run?: RunInfo;
+  worstLink: LinkTally | null;
+  /** any-k, from the backend: a link passed its test, yet its two ends measured different keys */
+  undelivered?: boolean;
+  /** any-k, from the backend: each holder's link key q as the vault drew it, in holder order (shown for the demo, like K) */
+  linkKeys?: number[][];
 }
 
 /** Counts over the rounds seen so far (the UI calls this while the animation plays). */
@@ -64,28 +53,43 @@ export function summarise(rounds: Round[], cfg: VaultConfig): Distribution {
   const checks = rounds.filter((r) => r.check).length;
   const errors = rounds.filter((r) => r.error).length;
   const worstLink = worst(rounds);
-  const errorRate = worstLink ? (worstLink.checks ? worstLink.errors / worstLink.checks : 0) : checks ? errors / checks : 0;
+  const errorRate = worstLink ? linkRate(worstLink) : checks ? errors / checks : 0;
   const aborted = errorRate > THRESHOLD;
-  return { rounds, kept, checks, errors, errorRate, aborted, reason: !aborted ? "ok" : cfg.eve ? "spy" : "noise", mermin: mermin(rounds, cfg), worstLink };
+  return { rounds, kept, checks, errors, errorRate, aborted, reason: !aborted ? "ok" : cfg.eve.length ? "spy" : "noise", mermin: mermin(rounds, cfg), worstLink };
 }
 
-/** Link rounds (any-k mode): each link is checked on its own, so the worst one decides.
+/** One holder's 2-qubit link (any-k mode): its tests so far. */
+export interface LinkTally {
+  holder: number; // holder number, 1…N
+  rounds: number;
+  checks: number;
+  errors: number;
+}
+
+export const linkRate = (l: { checks: number; errors: number }) => (l.checks ? l.errors / l.checks : 0);
+
+/** Link rounds (any-k mode), tallied per holder in holder order.
     Null for GHZ rounds (everyone in every round), where all check rounds count together. */
-function worst(rounds: Round[]): { holder: number; checks: number; errors: number } | null {
+export function linkTallies(rounds: Round[]): LinkTally[] | null {
   if (rounds.length === 0 || rounds.some((r) => r.parties.length !== 2)) return null;
-  const links = new Map<number, { holder: number; checks: number; errors: number }>();
+  const links = new Map<number, LinkTally>();
   for (const r of rounds) {
     const holder = r.parties[1];
-    const link = links.get(holder) ?? { holder, checks: 0, errors: 0 };
+    const link = links.get(holder) ?? { holder, rounds: 0, checks: 0, errors: 0 };
+    link.rounds += 1;
     if (r.check) {
       link.checks += 1;
       if (r.error) link.errors += 1;
     }
     links.set(holder, link);
   }
-  const rate = (l: { checks: number; errors: number }) => (l.checks ? l.errors / l.checks : 0);
-  let worstLink: { holder: number; checks: number; errors: number } | null = null;
-  for (const link of links.values()) if (!worstLink || rate(link) > rate(worstLink)) worstLink = link;
+  return [...links.values()].sort((x, y) => x.holder - y.holder);
+}
+
+/** Each link is checked on its own, so the worst one decides. */
+function worst(rounds: Round[]): LinkTally | null {
+  let worstLink: LinkTally | null = null;
+  for (const link of linkTallies(rounds) ?? []) if (!worstLink || linkRate(link) > linkRate(worstLink)) worstLink = link;
   return worstLink;
 }
 

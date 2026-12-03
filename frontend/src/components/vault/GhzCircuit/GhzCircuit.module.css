@@ -98,6 +98,14 @@
   font-weight: 700;
   fill: var(--accent-text);
 }
+.bitBasis {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  fill: var(--muted);
+}
+.bitBasisY {
+  fill: var(--accent-text);
+}
 .bitBad {
   fill: var(--bad);
 }
@@ -147,7 +155,79 @@
   color: var(--bad);
   background: color-mix(in srgb, var(--bad) 14%, transparent);
 }
-.legend {
-  font-size: 0.74rem;
-  color: var(--muted);
+
+/* noise in play */
+.noise {
+  animation: crackle 1.6s steps(1) infinite;
+}
+.zap,
+.zapIcon path {
+  fill: var(--warn);
+}
+.flipMark {
+  fill: var(--warn);
+}
+.noiseHit .zap,
+.noiseHit .flipMark {
+  fill: var(--bad);
+}
+.flipIcon {
+  fill: var(--warn);
+  vertical-align: -0.1em;
+}
+@keyframes crackle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noise {
+    animation: none;
+  }
+}
+
+/* gates with a tooltip */
+.hit {
+  outline: none;
+}
+.hit:hover rect,
+.hit:hover circle,
+.hit:focus-visible rect,
+.hit:focus-visible circle {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+/* any-k: one pair per holder */
+.links {
+  display: grid;
+  gap: 8px;
+}
+.link {
+  padding: 10px 12px 6px;
+  border-radius: var(--r-in);
+  box-shadow: inset 0 0 0 1px var(--faint);
+  transition: box-shadow 0.2s var(--ease);
+}
+.link .fig {
+  gap: 4px;
+}
+.link .svg {
+  max-width: 420px;
+}
+.linkOn {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.links > p {
+  margin: 6px 0 0;
 }

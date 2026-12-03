@@ -1,21 +1,11 @@
-"""Shared error handling.
-
-Every unimplemented piece of the protocol raises ``NotImplementedError``. The handler
-below turns that into an HTTP 501 so the frontend can show "coming soon" instead of
-crashing, and so the API contract is visible in /docs before the logic exists.
-"""
+"""Shared error handling: every error becomes the same envelope as a success (see schemas/envelope.py)."""
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 
-
-class ProtocolAborted(Exception):
-    """Raised when the check-round error rate is above the abort threshold."""
-
-    def __init__(self, error_rate: float, threshold: float) -> None:
-        super().__init__(f"error rate {error_rate:.1%} is above the threshold {threshold:.1%}")
-        self.error_rate = error_rate
-        self.threshold = threshold
+from app.schemas.envelope import ApiResponse, Code
 
 
 class VaultStateError(Exception):
@@ -28,29 +18,35 @@ class SessionNotFound(Exception):
         self.session_id = session_id
 
 
+_CODES: dict[int, Code] = {404: "not_found", 405: "invalid", 409: "conflict", 422: "invalid"}
+
+
+def error_response(request: Request, status: int, message: str) -> JSONResponse:
+    code = _CODES.get(status, "server" if status >= 500 else "invalid")
+    body = ApiResponse[None](status=status, code=code, path=request.url.path, message=message)
+    return JSONResponse(status_code=status, content=body.model_dump())
+
+
 def register_error_handlers(app: FastAPI) -> None:
-    @app.exception_handler(NotImplementedError)
-    async def not_implemented(_: Request, exc: NotImplementedError) -> JSONResponse:
-        return JSONResponse(
-            status_code=501,
-            content={"detail": "Not implemented yet", "todo": str(exc) or None},
-        )
-
-    @app.exception_handler(ProtocolAborted)
-    async def aborted(_: Request, exc: ProtocolAborted) -> JSONResponse:
-        return JSONResponse(
-            status_code=409,
-            content={
-                "detail": "Distribution aborted",
-                "error_rate": exc.error_rate,
-                "threshold": exc.threshold,
-            },
-        )
-
     @app.exception_handler(VaultStateError)
-    async def state(_: Request, exc: VaultStateError) -> JSONResponse:
-        return JSONResponse(status_code=409, content={"detail": str(exc)})
+    async def state(request: Request, exc: VaultStateError) -> JSONResponse:
+        return error_response(request, 409, str(exc))
 
     @app.exception_handler(SessionNotFound)
-    async def missing(_: Request, exc: SessionNotFound) -> JSONResponse:
-        return JSONResponse(status_code=404, content={"detail": str(exc)})
+    async def missing(request: Request, exc: SessionNotFound) -> JSONResponse:
+        return error_response(request, 404, str(exc))
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
+        fields = (
+            f"{'.'.join(str(p) for p in e['loc'] if p != 'body')}: {e['msg']}" for e in exc.errors()
+        )
+        return error_response(request, 422, "; ".join(fields))
+
+    @app.exception_handler(HTTPException)
+    async def http(request: Request, exc: HTTPException) -> JSONResponse:
+        return error_response(request, exc.status_code, str(exc.detail))
+
+    @app.exception_handler(Exception)
+    async def crash(request: Request, exc: Exception) -> JSONResponse:
+        return error_response(request, 500, "The vault hit an unexpected error")

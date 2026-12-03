@@ -19,3 +19,8 @@
   font-size: 1.05rem;
   white-space: nowrap;
 }
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

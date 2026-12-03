@@ -1,1 +1,1 @@
-export { RoundExplorer, roundLabel } from "./RoundExplorer";
+export { CheckExplorer, RoundExplorer, roundLabel } from "./RoundExplorer";

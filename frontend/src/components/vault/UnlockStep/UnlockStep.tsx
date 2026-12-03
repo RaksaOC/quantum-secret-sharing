@@ -1,11 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
-import { fileSize } from "@/domain/format";
-import { fingerprint } from "@/domain/format";
 import type { Vault } from "@/hooks/useVault";
 import { FileIcon, FilePreview } from "../FilePreview";
 import styles from "./UnlockStep.module.css";
@@ -38,7 +36,6 @@ export function UnlockStep({ vault }: { vault: Vault }) {
       </span>
       <div className={styles.meta}>
         <b>{opened ? opened.name : `${file.name}.locked`}</b>
-        <span>{opened ? `${fileSize(opened.size)} · decrypted with key ${fingerprint(vkey.key)}` : `AES-256-GCM · rebuilt key ${fingerprint(vkey.key)}`}</span>
       </div>
       {!opened ? (
         <button className={cx(ui.btn, ui.primary, styles.go)} onClick={decrypt} disabled={busy}>

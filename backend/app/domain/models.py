@@ -11,7 +11,6 @@ from threading import Lock
 from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
 
 from app.crypto.aes import Sealed
-from app.crypto.pqc import generate_keypair
 
 
 @dataclass
@@ -22,12 +21,15 @@ class SimHolder:
     id: str
     name: str
     x: int
-    dk: MLKEM768PrivateKey = field(default_factory=generate_keypair, repr=False)
+    dk: MLKEM768PrivateKey | None = field(default=None, repr=False)
+    """Made by keygen (step 5), after the shares exist."""
     share: bytes | None = field(default=None, repr=False)
+    q: bytes = field(default=b"", repr=False)
+    """Any-k mode: the holder's end of their quantum link key."""
 
     @property
     def ek(self):
-        return self.dk.public_key()
+        return self.dk.public_key() if self.dk else None
 
 
 @dataclass
@@ -39,12 +41,15 @@ class VaultSession:
     sealed: Sealed | None
     key: bytes | None = field(default=None, repr=False)
     """K. A real server would forget it once the shares exist; the demo keeps it so step 3 can be re-run."""
-    key_fingerprint: str = ""
     mode: str | None = None
     """'all' (N-of-N over GHZ/HBB) or 'threshold' (Shamir K-of-N over hybrid links)."""
     k: int | None = None
     holders: list[SimHolder] = field(default_factory=list)
     mask: bytes | None = field(default=None, repr=False)
+    vault_dk: MLKEM768PrivateKey | None = field(default=None, repr=False)
+    """The vault's own ML-KEM key pair, made by keygen; holders seal their shares back to its public key."""
+    pending: dict[int, tuple[bytes, bytes]] = field(default_factory=dict, repr=False)
+    """Any-k mode, until sealed: holder x → (the Shamir share y, the vault's end of the link key q)."""
     candidate: bytes | None = field(default=None, repr=False)
     """The key the last accepted reconstruction produced."""
     audit: list[dict] = field(default_factory=list)

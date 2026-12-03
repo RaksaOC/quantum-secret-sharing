@@ -72,7 +72,9 @@ docker-compose.yml            local frontend and backend containers
 | Request | Input and result |
 |---|---|
 | `POST /api/vault/create` | Upload `file` as multipart form data. Returns the vault ID and encryption details. |
-| `POST /api/vault/{id}/distribute` | Send `holders`, `rule`, and optionally `k`, `eve`, `noise`, or `seed`. Returns the round transcript, verdict, and shares on acceptance. |
+| `POST /api/vault/{id}/distribute` | Send `holders`, `rule`, and optionally `k`, `eve`, `noise` (`none` or `high`), or `seed`. Returns the round transcript, verdict, and shares on acceptance. |
+| `POST /api/vault/{id}/keygen` | Makes fresh ML-KEM-768 key pairs for the vault and each holder. Returns the public keys and the time taken. |
+| `POST /api/vault/{id}/seal` | Any-k only: seals each Shamir share with L = HKDF(ss ‖ q) and has its holder open it. Returns one envelope per holder. |
 | `POST /api/vault/{id}/reconstruct` | Send the holder IDs in `present`. Returns whether the reconstructed key passed AES-GCM authentication and met the access rule. |
 | `POST /api/vault/{id}/unlock` | Returns the decrypted PDF inline after successful reconstruction. Returns HTTP 409 if the vault is still locked. |
 
@@ -84,23 +86,25 @@ docker-compose.yml            local frontend and backend containers
 |---|---|
 | Onboarding, health check, and API/mock switch | Implemented |
 | Vault creation, reconstruction, unlock, and audit | Implemented |
-| All-holder HBB, targeted Eve, and readout mitigation report | Implemented |
+| All-holder HBB and targeted Eve | Implemented |
 | Any-k Shamir over HBB and ML-KEM links | Implemented |
-| Readout calibration, ZNE, and the bit-flip code | Notebook 04 only. `app/quantum/mitigation.py` has readout mitigation; the rest is not implemented |
-| Standalone teaching, distribution, QRNG, threshold, and experiment routes | Scaffolded: they return HTTP 501 |
+| Noise sweeps, readout mitigation, randomness tests, scaling, and method comparison | Evaluation only, in Notebooks 04 and 06; not part of the app |
+| Error correction and privacy amplification | Not built: future work |
 | Dishonest holder | Not built: future work |
-| Classical versus quantum comparison endpoint | Implemented |
 
 ### Known limits
 
 There is no error correction or key confirmation on the quantum channel, so noise can damage the
 shares even when the check rounds pass.
 
-- **All holders, `low` noise:** e is about 4.6%, below the 11% limit, so shares are issued, but they
-  XOR to a wrong key. The AES-GCM tag refuses it at reconstruction: in 10 seeded runs, 10 were accepted
-  and 0 opened. The app offers only the clean, noisy (`high`) and Eve channels.
-- **Any k, `low` noise:** the damaged link key fails the envelope's authentication, so the vault aborts
-  without issuing shares (10 of 10 runs).
+This is why the app offers only the clean, noisy (`high`) and Eve channels. With mild noise
+(0.5% gate and readout error, a level since removed from the app):
+
+- **All holders:** e is about 4.6%, below the 11% limit, so shares are issued, but they XOR to a
+  wrong key. The AES-GCM tag refuses it at reconstruction: in 10 seeded runs, 10 were accepted and
+  0 opened.
+- **Any k:** the two ends of a damaged link hold different keys, so the vault aborts without issuing
+  shares (10 of 10 runs).
 
 Noise and an eavesdropper look the same to the check rounds; both lead to an abort. Only
 intercept-and-resend is modelled. Everything runs on a simulator. The demo API returns K for display, and vault

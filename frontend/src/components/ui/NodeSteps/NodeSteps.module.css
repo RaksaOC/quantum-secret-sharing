@@ -1,0 +1,81 @@
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 26px;
+}
+.step:last-child {
+  padding-bottom: 0;
+}
+/* the line down to the next node */
+.step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 38px;
+  bottom: 4px;
+  left: 16px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line);
+  transition: background-color 0.4s var(--ease);
+}
+.done:not(:last-child)::before {
+  background: var(--accent);
+}
+.node {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+  font: 600 0.85rem var(--f-mono);
+  transition:
+    background-color 0.4s var(--ease),
+    border-color 0.4s var(--ease),
+    color 0.4s var(--ease);
+}
+.now .node {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.done .node {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.body {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding-top: 6px;
+}
+.body b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.todo .body b {
+  color: var(--muted);
+}
+.body p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+.done .body p {
+  color: var(--ink);
+}
+.run {
+  margin-top: 6px;
+}

@@ -1,11 +1,14 @@
 import { summarise, type Distribution, type Round } from "@/domain/protocol";
 import type { VaultConfig } from "@/domain/vault";
 import type { Services } from "@/services/ports";
-import type { CreateDto, DistributeDto, HealthDto, ReconstructDto, RoundDto } from "./dto";
+import type { CreateDto, DistributeDto, EnvelopeDto, HealthDto, KemKeyDto, KeygenDto, ReconstructDto, RoundDto, SealDto } from "./dto";
 import { http } from "./http";
 
 const bytes = (hex: string) => (hex.match(/../g) ?? []).map((b) => parseInt(b, 16));
 const vaultPath = (id: string, action: string) => `/vault/${encodeURIComponent(id)}/${action}`;
+
+const toKey = (k: KemKeyDto) => ({ owner: k.owner, ekBytes: k.ek_bytes, ekHead: bytes(k.ek_head_hex) });
+const toEnvelope = (e: EnvelopeDto) => ({ holderId: e.holder_id, ctBytes: e.ct_bytes, sealedBytes: e.sealed_bytes, opened: e.opened });
 
 const toRound = (r: RoundDto): Round => ({
   ...r,
@@ -20,16 +23,8 @@ function toDistribution(d: DistributeDto, cfg: VaultConfig): Distribution {
     aborted: d.aborted,
     reason: d.reason,
     mermin: d.mermin ?? tally.mermin,
-    run: {
-      ms: d.ms,
-      qrngJobs: d.qrng_jobs,
-      nQubits: d.n_qubits,
-      noise: d.noise,
-      mitigated: d.mitigated,
-      links:
-        d.links?.map((l) => ({ holderId: l.holder_id, errorRate: l.error_rate, accepted: l.accepted, delivered: l.delivered })) ?? null,
-      maskHex: d.mask_hex,
-    },
+    undelivered: Boolean(d.links?.some((l) => l.accepted && !l.delivered)),
+    linkKeys: d.links?.map((l) => bytes(l.q_hex)),
   };
 }
 
@@ -48,7 +43,6 @@ export function createApiServices(): Services {
           cipherHead: bytes(d.cipher_head_hex),
           tag: bytes(d.tag_hex),
           sealedSize: d.sealed_size,
-          qrng: { jobs: d.qrng.jobs, bitsUsed: d.qrng.bits_used, ms: d.qrng.ms },
         };
       },
       async distribute(vault, cfg) {
@@ -58,9 +52,17 @@ export function createApiServices(): Services {
         const shares = d.shares?.map((s) => ({ holderId: s.holder_id, x: s.x, bytes: bytes(s.hex) })) ?? null;
         return { dist: toDistribution(d, cfg), shares };
       },
+      async keygen(vault) {
+        const d = await http.post<KeygenDto>(vaultPath(vault.id, "keygen"), {});
+        return { vault: toKey(d.vault), holders: d.holders.map(toKey) };
+      },
+      async seal(vault) {
+        const d = await http.post<SealDto>(vaultPath(vault.id, "seal"), {});
+        return { deliveries: d.deliveries.map(toEnvelope) };
+      },
       async reconstruct(vault, _cfg, _shares, present) {
         const d = await http.post<ReconstructDto>(vaultPath(vault.id, "reconstruct"), { present });
-        return { ok: d.ok, combined: bytes(d.combined_hex), have: d.have, need: d.need, envelopeBytes: d.envelope_bytes };
+        return { ok: d.ok, combined: bytes(d.combined_hex), have: d.have, need: d.need, envelopes: d.envelopes.map(toEnvelope) };
       },
       async unlock(vault, original) {
         const blob = await http.blob(vaultPath(vault.id, "unlock"), { method: "POST" });
@@ -70,7 +72,7 @@ export function createApiServices(): Services {
     health: {
       async check() {
         const d = await http.json<HealthDto>("/health", { cache: "no-store" });
-        return { ok: d.status === "ok", qiskit: d.qiskit, qiskitAer: d.qiskit_aer, cryptography: d.cryptography };
+        return { qiskit: d.qiskit, qiskitAer: d.qiskit_aer, cryptography: d.cryptography };
       },
     },
   };

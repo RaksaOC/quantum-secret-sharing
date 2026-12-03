@@ -23,8 +23,8 @@ export function FileIcon({ kind, small }: { kind: FileKind; small?: boolean }) {
   );
 }
 
-/** Full-screen viewer for the unlocked PDF. Escape or × closes it. */
-export function FilePreview({ file, onClose }: { file: VaultFile; onClose: () => void }) {
+/** Full-screen viewer for a PDF (the picked one at step 1, the unlocked one at step 7). Escape or × closes it. */
+export function FilePreview({ file, onClose, note = "unlocked PDF" }: { file: VaultFile; onClose: () => void; note?: string }) {
   const [url, setUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -58,7 +58,9 @@ export function FilePreview({ file, onClose }: { file: VaultFile; onClose: () =>
         <FileIcon kind="pdf" small />
         <div className={styles.meta}>
           <b>{file.name}</b>
-          <span>{fileSize(file.size)} · unlocked PDF</span>
+          <span>
+            {fileSize(file.size)} · {note}
+          </span>
         </div>
         {url && (
           <a className={cx(ui.btn, ui.ghost)} href={url} download={file.name}>

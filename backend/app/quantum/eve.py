@@ -12,7 +12,7 @@ class InterceptResend:
         self.targets = tuple(targets)
 
     def choose(self, rng: random.Random) -> tuple[str, ...]:
-        return tuple(rng.choice("XY") for _ in self.targets)
+        return tuple("XY"[rng.getrandbits(1)] for _ in self.targets)   # one random bit per basis
 
     def apply(self, qc: QuantumCircuit, choice: tuple[str, ...]) -> QuantumCircuit:
         reg = ClassicalRegister(len(self.targets), "eve")

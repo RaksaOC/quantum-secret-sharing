@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { cx } from "@/lib/cx";
 import { mulberry32 } from "@/lib/prng";
-import { AlertIcon, CheckIcon } from "./icons";
+import { AlertIcon, CheckIcon } from "@/components/ui/Icon";
 import s from "./scenes.module.css";
 
 const CHECKS = 48;

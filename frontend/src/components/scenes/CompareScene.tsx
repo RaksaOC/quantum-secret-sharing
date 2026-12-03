@@ -1,5 +1,6 @@
 "use client";
 
+import { ScaleIcon } from "@/components/ui/Icon";
 import { motion } from "motion/react";
 import s from "./scenes.module.css";
 
@@ -41,9 +42,7 @@ export function CompareScene() {
         </table>
       </div>
       <motion.div className={s.honest} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.95 }}>
-        <span aria-hidden="true" style={{ fontSize: "1.1rem" }}>
-          ⚖
-        </span>
+        <ScaleIcon size={18} />
         <span>
           <b>To be fair:</b> AES is still AES, and the stored key is no stronger. Quantum protects the <b>hand-out</b> of the shares and makes copying them <b>detectable</b>.
         </span>
