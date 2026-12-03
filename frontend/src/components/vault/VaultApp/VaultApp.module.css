@@ -64,3 +64,17 @@
   font-size: calc(0.74rem * var(--label-scale));
   color: var(--accent-text);
 }
+.notice {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--line);
+  color: var(--body);
+  text-align: center;
+  font-size: 0.9rem;
+}
+.restoring {
+  margin: 40px 0;
+  text-align: center;
+  color: var(--muted);
+}

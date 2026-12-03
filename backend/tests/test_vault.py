@@ -3,7 +3,6 @@ from itertools import combinations
 import pytest
 
 from app.api.deps import get_session_store
-from app.repositories.session_store import InMemorySessionStore
 from app.services import vault_service
 from tests.conftest import data
 
@@ -12,8 +11,7 @@ HOLDERS = [{"id": f"h{i}", "name": f"Holder {i}"} for i in range(1, 6)]
 
 
 @pytest.fixture
-def vault(client):
-    store = InMemorySessionStore()
+def vault(client, store):
     client.app.dependency_overrides[get_session_store] = lambda: store
     response = client.post("/api/vault/create", files={"file": ("résumé.pdf", PDF)})
     created = data(response)
@@ -47,8 +45,8 @@ def test_all_holders_reconstruct_and_unlock(client, vault):
         response.headers["content-disposition"] == "inline; filename*=UTF-8''r%C3%A9sum%C3%A9.pdf"
     )
 
-    session = store.get(created["session_id"])
-    session.filename = "tampered.pdf"
+    with store.edit(created["session_id"]) as session:
+        session.filename = "tampered.pdf"
     tampered = data(client.post(f"{url}/reconstruct", json=present))
     assert not tampered["ok"] and tampered["have"] == tampered["need"]
     session.filename = "résumé.pdf"
@@ -63,6 +61,9 @@ def test_all_holders_reconstruct_and_unlock(client, vault):
         "opened",
         "refused",
     ]
+    # each attempt to come together says who came
+    assert events[3]["came"] == [h["name"] for h in HOLDERS[:2]]
+    assert events[4]["came"] == [h["name"] for h in HOLDERS[:3]]
 
 
 def test_threshold_interleaves_rounds_and_accepts_any_two(client, vault):

@@ -1,4 +1,5 @@
 """The vault's steps: create (QRNG + AES), distribute (quantum), keygen + seal (ML-KEM), reconstruct (XOR/Shamir), unlock (AES).
+The session: read it back after a reload, or delete it to start over.
 
 Each JSON route answers with the envelope in schemas/envelope.py; unlock answers with the PDF itself.
 """
@@ -6,10 +7,11 @@ Each JSON route answers with the envelope in schemas/envelope.py; unlock answers
 from typing import Annotated
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 
 from app.api.deps import get_session_store
+from app.core.config import get_settings
 from app.repositories.session_store import SessionStore
 from app.schemas.envelope import ApiResponse, success
 from app.schemas.vault import (
@@ -20,6 +22,7 @@ from app.schemas.vault import (
     ReconstructOut,
     ReconstructRequest,
     SealOut,
+    SessionOut,
 )
 from app.services import vault_service
 
@@ -29,8 +32,25 @@ Store = Annotated[SessionStore, Depends(get_session_store)]
 
 @router.post("/create", response_model=ApiResponse[CreateOut])
 def create(request: Request, store: Store, file: Annotated[UploadFile, File()]) -> ApiResponse[CreateOut]:
-    """Step 2: K from the QRNG, then AES-256-GCM over the uploaded file."""
-    return success(request.url.path, vault_service.create(store, file.filename or "upload.pdf", file.file.read()))
+    """Step 2: K from the QRNG, then AES-256-GCM over the uploaded file. Starts the session."""
+    limit = get_settings().max_upload_mb * 1024 * 1024
+    data = file.file.read(limit + 1)
+    if len(data) > limit:
+        raise HTTPException(413, f"The file is over {get_settings().max_upload_mb} MB")
+    return success(request.url.path, vault_service.create(store, file.filename or "upload.pdf", data))
+
+
+@router.get("/{session_id}", response_model=ApiResponse[SessionOut])
+def session(request: Request, session_id: str, store: Store) -> ApiResponse[SessionOut]:
+    """The session so far: what each step answered, for a page that reloads mid-way."""
+    return success(request.url.path, vault_service.snapshot(store, session_id))
+
+
+@router.delete("/{session_id}", response_model=ApiResponse[None])
+def delete(request: Request, session_id: str, store: Store) -> ApiResponse[None]:
+    """Start over: delete the vault, its holders and its log."""
+    vault_service.delete(store, session_id)
+    return success(request.url.path, None)
 
 
 @router.post("/{session_id}/distribute", response_model=ApiResponse[DistributeOut])

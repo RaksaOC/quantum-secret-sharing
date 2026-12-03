@@ -45,6 +45,7 @@ async function json<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const http = {
   json,
+  send,
   post: <T>(path: string, data: unknown) => json<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }),
   /** A file download (unlock): the bytes on success, the envelope only on an error. */
   blob: async (path: string, init?: RequestInit): Promise<Blob> => {

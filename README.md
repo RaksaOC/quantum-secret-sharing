@@ -18,6 +18,8 @@ split between them, and the PDF opens only when all three agree (or any k of N, 
 ### With Docker (everything in one command)
 
 ```bash
+make data-key                    # once: put the output in backend/.env as QSS_DATA_KEY=…
+export QSS_DB_PASSWORD=…         # the password Compose gives its Postgres
 docker compose up --build        # or: make up
 ```
 
@@ -25,7 +27,8 @@ docker compose up --build        # or: make up
 - API docs: http://localhost:8000/docs
 
 Stop with `docker compose down` (or `make down`). The frontend waits for the backend's
-health check before starting. Backend settings can go in `backend/.env` (see `.env.example`).
+health check before starting, and the backend waits for Postgres and migrates it on start.
+Sessions are kept in the `qss-db` volume. Backend settings can go in `backend/.env` (see `.env.example`).
 
 ### Locally (for development, with hot reload)
 
@@ -33,13 +36,18 @@ Needs Node 22+, Python 3.12+, and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 make install
+make db    # needs a local Postgres: creates and migrates the qss and qss_test databases
 make dev   # backend :8000 + frontend :3200
 ```
+
+Sessions are kept in Postgres when `backend/.env` sets `QSS_DATABASE_URL` and `QSS_DATA_KEY` (see
+`.env.example`; `make data-key` prints a key). Without them the backend keeps sessions in memory, and they
+are gone when it restarts.
 
 The vault uses the FastAPI backend by default, in Docker too. `NEXT_PUBLIC_DATA_SOURCE=mock make frontend`
 runs it in the browser with no backend, and the page then shows a "Mock mode" banner.
 
-Run `make test` for the backend and `make typecheck` for the frontend.
+Run `make test` for the backend (`make test-db` to include the Postgres tests) and `make typecheck` for the frontend.
 
 ## Layout
 
@@ -60,11 +68,12 @@ backend/                      FastAPI, Qiskit Aer, and cryptography
   app/quantum/                QRNG, GHZ, HBB, Eve, Mermin checks, and noise
   app/crypto/                 AES-GCM, XOR, Shamir, and ML-KEM-768 envelopes
   app/domain/                 vault sessions and simulated holders
-  app/repositories/           in-memory session store
+  app/repositories/           the session store: in memory, or Postgres (secrets encrypted at rest)
+  migrations/                 Alembic migrations for the Postgres tables
   notebooks/                  modules 01–06 and evaluation
   tests/                      backend regression tests
 
-docker-compose.yml            local frontend and backend containers
+docker-compose.yml            frontend, backend and Postgres containers
 ```
 
 ## Vault API
@@ -73,12 +82,16 @@ docker-compose.yml            local frontend and backend containers
 |---|---|
 | `POST /api/vault/create` | Upload `file` as multipart form data. Returns the vault ID and encryption details. |
 | `POST /api/vault/{id}/distribute` | Send `holders`, `rule`, and optionally `k`, `eve`, `noise` (`none` or `high`), or `seed`. Returns the round transcript, verdict, and shares on acceptance. |
-| `POST /api/vault/{id}/keygen` | Makes fresh ML-KEM-768 key pairs for the vault and each holder. Returns the public keys and the time taken. |
+| `POST /api/vault/{id}/keygen` | Makes fresh ML-KEM-768 key pairs for the vault and each holder, each from a 64-byte QRNG seed. Returns the public keys. |
 | `POST /api/vault/{id}/seal` | Any-k only: seals each Shamir share with L = HKDF(ss ‖ q) and has its holder open it. Returns one envelope per holder. |
 | `POST /api/vault/{id}/reconstruct` | Send the holder IDs in `present`. Returns whether the reconstructed key passed AES-GCM authentication and met the access rule. |
 | `POST /api/vault/{id}/unlock` | Returns the decrypted PDF inline after successful reconstruction. Returns HTTP 409 if the vault is still locked. |
 
-`GET /api/vault/{id}/audit` returns the vault's event history.
+| `GET /api/vault/{id}` | The session so far: what each step answered last time, for a page that reloads mid-way. |
+| `DELETE /api/vault/{id}` | Start over: deletes the vault, its holders and its log. |
+
+`GET /api/vault/{id}/audit` returns the vault's event history. A vault ID is 128 random bits, and anyone who has
+it can act on the vault: there are no accounts yet.
 
 ## Status
 
@@ -107,8 +120,9 @@ This is why the app offers only the clean, noisy (`high`) and Eve channels. With
   shares (10 of 10 runs).
 
 Noise and an eavesdropper look the same to the check rounds; both lead to an abort. Only
-intercept-and-resend is modelled. Everything runs on a simulator. The demo API returns K for display, and vault
-sessions live in memory until the backend restarts.
+intercept-and-resend is modelled. Everything runs on a simulator. The demo API returns K for display. Participants are
+simulated on the server, so their private keys and shares are stored there, encrypted under `QSS_DATA_KEY`;
+in a real deployment they would stay on each participant's device.
 
 ## Validation
 

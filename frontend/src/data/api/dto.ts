@@ -72,6 +72,17 @@ export interface SealDto {
   deliveries: EnvelopeDto[];
 }
 
+/** GET /vault/{id}: what each step answered last time; null for a step that hasn't run. */
+export interface SessionDto {
+  session_id: string;
+  filename: string;
+  create: CreateDto;
+  distribute: DistributeDto | null;
+  keygen: KeygenDto | null;
+  seal: SealDto | null;
+  reconstruct: ReconstructDto | null;
+}
+
 export interface ReconstructDto {
   ok: boolean;
   have: number;

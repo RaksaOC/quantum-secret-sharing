@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { Align, type AlignRow } from "@/components/ui/Align";
 import { MathML, colored, mi, mn, mo, msub } from "@/components/ui/MathML";
 import type { KeyMaterial } from "@/domain/keyMaterial";
 import type { Holder } from "@/domain/vault";
@@ -12,6 +13,13 @@ import styles from "./KeyFlow.module.css";
 const SHOW = 48; // bits per row at first; rows line up so the XOR reads column by column
 const INK = "var(--ink)";
 const SUBS = "₁₂₃₄₅₆₇₈₉";
+
+/** One stage's algebra: a one-line caption over aligned rows, with optional rows above it. */
+interface Derivation {
+  lead?: AlignRow[];
+  caption: string;
+  rows: AlignRow[];
+}
 
 interface Row {
   id: string;
@@ -30,7 +38,8 @@ interface Row {
 }
 
 /**
- * How the rounds lock K into shares, with this run's real bits, in three stages (step 4.1 – 4.3):
+ * How the rounds lock K into shares, with this run's real bits, in three stages (step 4.1 – 4.3).
+ * Each stage first shows the algebra step by step, then the bits:
  * 0  rᵢ from the key rounds, and R = d ⊕ p (the same as r₁ ⊕ … ⊕ rₙ)
  * 1  M = K ⊕ R, the public mask
  * 2  S₁ = M ⊕ r₁, Sᵢ = rᵢ, and the shares XOR back to K
@@ -71,6 +80,43 @@ export function KeyFlow({ km, holders, stage }: { km: KeyMaterial; holders: Hold
             { id: "back", short: ok ? "K" : "⊕", xor: "result", math: holders.map((_, i) => S(i)).join(mo("⊕")), bits: back, note: ok ? `= K, all ${km.K.length} bits` : "≠ K", color: INK, sum: "XOR of the shares", good: ok },
           ];
 
+  // Each stage opens with the algebra, aligned on = like an align* block: where R comes from (4.1),
+  // how M is found from K and R (4.2), why S₁ carries M (4.3)
+  const d = mi("d"), p = mi("p"), R = mi("R"), K = mi("K"), M = mi("M"), x = mo("⊕"), then = mo("⇒");
+  const rs = holders.map((_, i) => r(i)).join(x);
+  const rest = holders.slice(1).map((_, i) => x + r(i + 1)).join("");
+  const derive = ([
+    {
+      caption: "Move d across the parity rule; what is left is R.",
+      rows: [
+        [d + x + rs, p],
+        [then + d + x + p, rs],
+        [then + R, d + x + p],
+        ["", rs],
+      ],
+    },
+    {
+      lead: [
+        [K, R, mo("≠")],
+        [K, colored(mo("?"), "var(--accent)") + x + R],
+      ],
+      caption: "R is only measurement bits. Choose M so that M ⊕ R gives K.",
+      rows: [
+        [K, M + x + R],
+        [then + M, K + x + R],
+      ],
+    },
+    {
+      caption: "The rᵢ alone give R, so one share also carries M.",
+      rows: [
+        [rs, R],
+        [K, M + x + R],
+        ["", mo("(") + M + x + r(0) + mo(")") + rest],
+        [then + S(0), M + x + r(0)],
+        ...holders.slice(1).map((_, i): [string, string] => [S(i + 1), r(i + 1)]),
+      ],
+    },
+  ] satisfies Derivation[])[stage];
   const view = useShowAll(SHOW, km.K.length);
   const { pick, onPick, clear } = usePick();
   const terms = rows.filter((row) => row.xor === "term");
@@ -79,6 +125,7 @@ export function KeyFlow({ km, holders, stage }: { km: KeyMaterial; holders: Hold
 
   return (
     <section className={cx(styles.card, view.all && styles.all)}>
+      <Align lead={"lead" in derive ? derive.lead : undefined} caption={derive.caption} rows={derive.rows} />
       <header className={styles.head}>
         <span className={styles.label}>{["R from the rounds", "The mask M", "The shares"][stage]} · this run&apos;s bits</span>
         <ShowAll all={view.all} first={SHOW} total={km.K.length} onToggle={view.toggle} />

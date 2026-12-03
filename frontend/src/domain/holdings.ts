@@ -30,7 +30,7 @@ export interface HoldingsInput {
   keys: boolean; // ML-KEM key pairs made (5.1)
   sealed: boolean; // any-k: shares sealed to the holders (5.3)
   combined: string[] | null; // ids of the holders whose shares the vault combined
-  rebuilt: boolean; // K′ = K
+  rebuilt: boolean; // K′ passed the AES tag
   opened: boolean;
   measuring: boolean; // rounds are playing right now
 }
@@ -104,7 +104,7 @@ export function holdings(s: HoldingsInput): Holdings {
   }
   if (s.combined) {
     add(vault, AT.reconstruct, s.combined.length === n ? each("S", n) : `${s.combined.length} of ${n} shares`, "Shares sent back, sealed to ek_V and opened with dk_V");
-    if (s.rebuilt) add(vault, AT.reconstruct, "K′ = K", "The rebuilt key matches");
+    if (s.rebuilt) add(vault, AT.reconstruct, "K′", "The rebuilt key, kept to decrypt the PDF. The AES tag, not a comparison with K, says it is right");
   }
   if (s.opened) add(vault, AT.unlock, "PDF", "Decrypted again with the rebuilt key");
 

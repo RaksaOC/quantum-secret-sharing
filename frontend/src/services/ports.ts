@@ -3,6 +3,16 @@
 import type { Distribution } from "@/domain/protocol";
 import type { KemKeys, ReconstructResult, Sealing, Share, VaultConfig, VaultFile, VaultKey } from "@/domain/vault";
 
+/** A session read back after a reload: what each step answered last time; null for a step that hasn't run. */
+export interface VaultSnapshot {
+  vkey: VaultKey;
+  dist: Distribution | null;
+  shares: Share[] | null;
+  keys: KemKeys | null;
+  sealed: Sealing | null;
+  result: ReconstructResult | null;
+}
+
 export interface VaultService {
   /** Step 2: K from the QRNG, then AES-256-GCM over the file. */
   create(file: VaultFile): Promise<VaultKey>;
@@ -16,6 +26,10 @@ export interface VaultService {
   reconstruct(vault: VaultKey, cfg: VaultConfig, shares: Share[], present: string[]): Promise<ReconstructResult>;
   /** Step 6: AES-GCM decrypt with the rebuilt key. Resolves to the decrypted file. */
   unlock(vault: VaultKey, original: VaultFile): Promise<VaultFile>;
+  /** The session so far (after a reload). Throws a "not_found" ServiceError if it no longer exists. */
+  load(id: string, cfg: VaultConfig): Promise<VaultSnapshot>;
+  /** Start over: delete the session. No error if it is already gone. */
+  remove(id: string): Promise<void>;
 }
 
 export interface Health {

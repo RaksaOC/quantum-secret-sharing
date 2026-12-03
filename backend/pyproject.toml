@@ -12,6 +12,9 @@ dependencies = [
     "qiskit>=2.6.1",
     "qiskit-aer>=0.18.2",
     "cryptography>=47",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.14",
 ]
 
 [dependency-groups]

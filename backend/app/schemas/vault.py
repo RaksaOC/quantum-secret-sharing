@@ -112,6 +112,19 @@ class ReconstructRequest(BaseModel):
     present: list[str]
 
 
+class SessionOut(BaseModel):
+    """Everything a reloaded page needs to show the steps again: what each step answered, last time it ran.
+    A step that has not run (or was undone by re-running an earlier one) is null."""
+
+    session_id: str
+    filename: str
+    create: CreateOut
+    distribute: "DistributeOut | None" = None
+    keygen: KeygenOut | None = None
+    seal: SealOut | None = None
+    reconstruct: "ReconstructOut | None" = None
+
+
 class ReconstructOut(BaseModel):
     ok: bool
     have: int
@@ -119,3 +132,6 @@ class ReconstructOut(BaseModel):
     combined_hex: str
     envelopes: list[EnvelopeOut] = []
     """Each present holder's share, sealed to the vault's public key."""
+
+
+SessionOut.model_rebuild()

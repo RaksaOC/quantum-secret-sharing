@@ -18,7 +18,7 @@ class SessionNotFound(Exception):
         self.session_id = session_id
 
 
-_CODES: dict[int, Code] = {404: "not_found", 405: "invalid", 409: "conflict", 422: "invalid"}
+_CODES: dict[int, Code] = {404: "not_found", 405: "invalid", 409: "conflict", 413: "invalid", 422: "invalid"}
 
 
 def error_response(request: Request, status: int, message: str) -> JSONResponse:

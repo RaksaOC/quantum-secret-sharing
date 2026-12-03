@@ -97,10 +97,12 @@ export function techFor(step: number, sub: number, rule: Rule): Tech[] {
         ][sub] ?? []
       );
     case 5:
-      return [
-        KEM("Each share travels back to the vault sealed to the vault's public key."),
-        all ? XOR("All shares XOR back to K.") : SHAMIR("Any k shares fit the curve whose value at 0 is K."),
-      ];
+      return sub === 0
+        ? [
+            KEM("Each share travels back to the vault sealed to the vault's public key."),
+            all ? XOR("All shares XOR back to K.") : SHAMIR("Any k shares fit the curve whose value at 0 is K."),
+          ]
+        : [AES("Recomputes the tag from K′, the filename and the ciphertext; decrypts only if it equals the stored tag.")];
     default:
       return [AES("Decrypts the PDF with the rebuilt key, or refuses.")];
   }

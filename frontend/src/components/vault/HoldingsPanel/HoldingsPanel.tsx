@@ -89,7 +89,7 @@ export function HoldingsDock({ vault, open, onClose }: { vault: Vault; open: boo
             <summary>
               Participants <span className={styles.at}>at step {kicker}</span>
             </summary>
-            <div className={styles.board}>
+            <div className={cx(styles.board, styles.tiles)}>
               <div className={styles.rows}>
                 <Row who={<span className={styles.vaultIcon}>V</span>} name="Vault" owner="the vault" items={h.vault} onTip={setTip} />
                 <AnimatePresence initial={false}>

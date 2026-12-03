@@ -1,7 +1,23 @@
-# docker compose up --build    →  web on :3200, API on :8000
+# docker compose up --build    →  web on :3200, API on :8000, Postgres inside the network only
+# Needs QSS_DB_PASSWORD (in the shell or ./.env) and QSS_DATA_KEY (in backend/.env; `make data-key`).
 name: quantum-secret-sharing
 
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: qss
+      POSTGRES_DB: qss
+      POSTGRES_PASSWORD: ${QSS_DB_PASSWORD:?set QSS_DB_PASSWORD}
+    volumes:
+      - qss-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "qss", "-d", "qss"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   backend:
     build: ./backend
     ports:
@@ -9,6 +25,11 @@ services:
     env_file:
       - path: ./backend/.env
         required: false
+    environment:
+      QSS_DATABASE_URL: postgresql+psycopg://qss:${QSS_DB_PASSWORD}@db:5432/qss
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   frontend:
@@ -22,3 +43,6 @@ services:
       backend:
         condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  qss-db:

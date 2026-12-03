@@ -159,6 +159,41 @@
   color: var(--muted);
   border: 1px dashed var(--line);
 }
+/* each party in its own dark box, its items as square tiles, five to a row */
+.tiles .rows {
+  gap: 8px;
+}
+.tiles .row {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.tiles .rows > :not(:first-child) .row,
+.tiles .rows > .row:not(:first-child) {
+  border-top: 0;
+}
+.tiles .items {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.tiles .item {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 3px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  white-space: normal;
+  text-align: center;
+  /* wrap between words, never inside one */
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+.tiles .none {
+  grid-column: 1 / -1;
+}
 .fresh {
   border: 1px solid var(--accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
@@ -273,7 +308,6 @@
 .forms .formula {
   color: var(--ink);
   font-size: 1.1rem;
-  overflow-x: auto;
 }
 .process {
   display: grid;

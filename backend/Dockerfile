@@ -15,10 +15,13 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 RUN useradd --create-home --uid 1001 app
 USER app
 
 EXPOSE 8000
 HEALTHCHECK --interval=60s --timeout=10s --start-period=10s --retries=5 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# With a database, bring its tables up to date first.
+CMD ["sh", "-c", "if [ -n \"$QSS_DATABASE_URL\" ]; then alembic upgrade head; fi && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

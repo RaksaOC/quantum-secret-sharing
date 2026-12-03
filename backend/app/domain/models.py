@@ -6,7 +6,7 @@ client as-is; the services decide what is safe to return.
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from threading import Lock
+from typing import Any
 
 from cryptography.hazmat.primitives.asymmetric.mlkem import MLKEM768PrivateKey
 
@@ -53,8 +53,10 @@ class VaultSession:
     candidate: bytes | None = field(default=None, repr=False)
     """The key the last accepted reconstruction produced."""
     audit: list[dict] = field(default_factory=list)
+    results: dict[str, Any] = field(default_factory=dict, repr=False)
+    """What each step answered (create, distribute, keygen, seal, reconstruct), as JSON, so a reloaded page can
+    show every step again without re-running it. Holds K, the shares and the link keys: stored encrypted."""
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
-    lock: Lock = field(default_factory=Lock, repr=False, compare=False)
 
     def log(self, event: str, **details) -> None:
         self.audit.append(

@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { MathML, frac, mi, mn, mo, msub, mtext } from "@/components/ui/MathML";
 import { NodeSteps } from "@/components/ui/NodeSteps";
-import { keyMaterial, matchesShares } from "@/domain/keyMaterial";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
 import { RESULT_AT, THRESHOLD, linkRate, linkTallies, summarise, type LinkTally } from "@/domain/protocol";
@@ -13,7 +12,6 @@ import type { Holder } from "@/domain/vault";
 import type { Vault } from "@/hooks/useVault";
 import { ErrorGauge } from "../ErrorGauge";
 import { CheckExplorer, RoundExplorer } from "../RoundExplorer";
-import { BitString, PickLine, usePick } from "../BitString";
 import { HolderAvatar, holderColor } from "../HolderAvatar";
 import { BuiltBits } from "../PersonBits";
 import { RoundFunnel } from "../RoundFunnel";
@@ -31,6 +29,12 @@ const MANY = SPEEDS.length - 1; // 3.3: the fastest, 250 rounds/s
 const END_OF_FIRST = 1 - 1e-6;
 const NEXT_LABEL = ["One round", "All rounds", "Check for a spy", "See the shares"];
 const NEAR_QUANTUM = 0.9; // Mermin S within 10% of the quantum maximum counts as "holds"
+
+/** Σ_c (−1)^(m_c/2) E_c: c runs over the basis sets with an even number m of Ys, E_c is their average ±1 outcome. */
+const MERMIN_SUM =
+  `<munder><mo>∑</mo>${mi("c")}</munder>` +
+  `<msup><mrow>${mo("(")}${mo("−")}${mn(1)}${mo(")")}</mrow><mrow>${msub(mi("m"), mi("c"))}${mo("/")}${mn(2)}</mrow></msup>` +
+  msub(mi("E"), mi("c"));
 
 /**
  * Step 3 (quantum), in four small steps:
@@ -87,10 +91,19 @@ export function DistributeStep({ vault }: { vault: Vault }) {
     }
   }, [dist, sub, setSub, seek, stop]);
 
-  // Entering a small step sets up its playback.
+  // Entering a small step sets up its playback. Right after a reload it opens finished instead of replaying.
+  const restored = useRef(vault.restored);
   useEffect(() => {
     if (!dist) return;
     const n = dist.rounds.length;
+    const fresh = restored.current;
+    restored.current = false;
+    if (fresh && sub < 3) {
+      stop();
+      seek(sub === 1 ? END_OF_FIRST : n);
+      setStopAt(sub === 1 ? END_OF_FIRST : n);
+      return;
+    }
     if (sub === 1) play(0, END_OF_FIRST, ONE_ROUND);
     else if (sub === 2) play(1, n, MANY);
     else if (sub === 3) {
@@ -140,20 +153,6 @@ export function DistributeStep({ vault }: { vault: Vault }) {
   const playOne = (i: number) => play(i, i + END_OF_FIRST, ONE_ROUND);
 
   const round = dist?.rounds[cur] ?? null;
-  // Each person's bits from the key rounds, shown only when they rebuild the exact shares the vault handed out.
-  const km = useMemo(() => {
-    if (!dist || !vault.vkey || !vault.shares || cfg.rule !== "all") return null;
-    const m = keyMaterial(dist, cfg.holders.length, vault.vkey.key);
-    return m &&
-      matchesShares(
-        m,
-        vault.shares,
-        cfg.holders.map((h) => h.id),
-      )
-      ? m
-      : null;
-  }, [dist, vault.vkey, vault.shares, cfg]);
-  const { pick, onPick, clear } = usePick(); // 3.4: a column of the collected bits
   const busy = vault.busy === "distribute";
   const link = seen?.worstLink ?? null;
   const linkName = link && (cfg.holders[link.holder - 1]?.name || "a holder");
@@ -186,14 +185,21 @@ export function DistributeStep({ vault }: { vault: Vault }) {
   // 3.4: the tests are picked only after every round is measured. The user runs it a click at a time: discard the
   // dropped rounds (they shrink out of the map), pick a quarter of the kept ones as tests (yellow), run the tests
   // (green or red). Then the right side turns into one round's check, and the results below appear.
+  // Once the tests have run they stay run (vault.tested): coming back to 3.4, or reloading, shows them done.
+  const { tested, setTested } = vault;
+  const testedRef = useRef(tested);
+  testedRef.current = tested;
   const [inspect, setInspect] = useState<number | null>(null);
-  const [mapStage, setMapStage] = useState<MapStage>("sift");
-  const [checked, setChecked] = useState(false);
+  const [mapStage, setMapStage] = useState<MapStage>(tested ? "tested" : "sift");
+  const [checked, setChecked] = useState(tested);
   useEffect(() => {
     setInspect(null);
-    setMapStage("sift");
-    setChecked(false);
+    setMapStage(testedRef.current ? "tested" : "sift");
+    setChecked(testedRef.current);
   }, [sub, dist]);
+  useEffect(() => {
+    if (checked) setTested(true);
+  }, [checked, setTested]);
   // Each change sweeps across the map (SWEEP_MS, then one square's CELL_MS); the buttons wait for it to finish.
   // After the cut the grid closes up; after the tests, the colours get a moment before the round's check appears.
   const [moving, setMoving] = useState(false);
@@ -419,11 +425,15 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                             <div className={cx(styles.formula, seen.mermin.S >= NEAR_QUANTUM * seen.mermin.quantum ? styles.fOk : styles.fBad)}>
                               <span className={ui.label}>Mermin test</span>
                               <MathML
+                                label={`S equals the sum over basis sets c of minus 1 to the m c over 2, times E c, which is ${seen.mermin.S.toFixed(2)}`}
+                                markup={mi("S") + mo("=") + MERMIN_SUM + mo("=") + mn(seen.mermin.S.toFixed(2))}
+                              />
+                              <MathML
                                 label={`S is about ${seen.mermin.S.toFixed(2)}; classical at most ${seen.mermin.classical}, quantum at most ${seen.mermin.quantum}`}
                                 markup={
                                   seen.mermin.S > seen.mermin.classical
-                                    ? mn(seen.mermin.classical) + mo("<") + mi("S") + mo("=") + mn(seen.mermin.S.toFixed(2)) + mo("≤") + mn(seen.mermin.quantum)
-                                    : mi("S") + mo("=") + mn(seen.mermin.S.toFixed(2)) + mo("≤") + mn(seen.mermin.classical)
+                                    ? mn(seen.mermin.classical) + mo("<") + mi("S") + mo("≤") + mn(seen.mermin.quantum)
+                                    : mi("S") + mo("≤") + mn(seen.mermin.classical)
                                 }
                               />
                               <small>
@@ -441,30 +451,6 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                       </div>
                     </div>
                   </section>
-                  {!dist.aborted && km && (
-                    <div className={styles.collected}>
-                      <span className={ui.label}>What each person collected · {km.K.length} key rounds</span>
-                      {cfg.holders.map((h, i) => (
-                        <div key={h.id} className={styles.person}>
-                          <HolderAvatar holder={h} color={holderColor(cfg.holders, h.id)} size={26} />
-                          <MathML className={styles.personMath} label={`r${i + 1}`} markup={msub(mi("r"), mn(i + 1))} />
-                          <BitString bits={km.r[i]} color={holderColor(cfg.holders, h.id)} pick={pick} onPick={onPick} />
-                        </div>
-                      ))}
-                      <div className={cx(styles.person, styles.sumRow)}>
-                        <span className={styles.vaultDot}>V</span>
-                        <MathML className={styles.personMath} label="R" markup={mi("R")} />
-                        <BitString bits={km.R} color="var(--ink)" pick={pick} onPick={onPick} />
-                      </div>
-                      <PickLine
-                        pick={pick}
-                        round={pick !== null ? km.rounds[pick] : undefined}
-                        terms={pick !== null ? cfg.holders.map((h, i) => ({ label: `r${"₁₂₃₄₅₆₇₈₉"[i]}`, bit: km.r[i][pick], color: holderColor(cfg.holders, h.id) })) : []}
-                        result={{ label: "R", bit: pick !== null ? km.R[pick] : 0 }}
-                        onClear={clear}
-                      />
-                    </div>
-                  )}
                   <div className={cx(styles.verdict, styles.full, dist.aborted ? styles.bad : styles.good)}>
                     {dist.reason === "ok" && (
                       <>

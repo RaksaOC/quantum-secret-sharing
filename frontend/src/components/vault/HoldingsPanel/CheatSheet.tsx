@@ -21,7 +21,6 @@ function symbols(all: boolean): Line[] {
   const shared: Line[] = [
     { m: mi("K"), label: "K", what: "256-bit AES key, from the QRNG" },
     { m: mi("K") + "<mo>′</mo>", label: "K prime", what: "the key rebuilt from the shares; equals K only with enough of them" },
-    { m: mi("i"), label: "i", what: "one holder, 1 to n" },
   ];
   const quantum: Line[] = all
     ? [
@@ -47,9 +46,6 @@ function symbols(all: boolean): Line[] {
   ];
   const kem: Line[] = [
     { m: row(mi("ek"), mo(","), mi("dk")), label: "ek, dk", what: "ML-KEM public / private key (V = the vault's)" },
-    { m: mi("ss"), label: "ss", what: "32-byte shared secret both sides end up with" },
-    { m: mi("ct"), label: "ct", what: "ML-KEM ciphertext, 1,088 B, safe to send" },
-    { m: mi("L"), label: "L", what: "AES key for one share, from ss" + (all ? "" : " and q") },
   ];
   return [...shared, ...quantum, ...checks, ...kem];
 }
@@ -57,7 +53,18 @@ function symbols(all: boolean): Line[] {
 /** The formulas the steps rest on. */
 function formulas(all: boolean, n: number): { m: string; label: string; what: string; ghz?: boolean }[] {
   const lines: { m: string; label: string; what: string; ghz?: boolean }[] = [
-    { m: fn("AES-GCM", mi("K"), mtx("PDF")) + mo("→") + row(mi("C"), mo(","), mi("nonce"), mo(","), mi("tag")), label: "AES-GCM of K and the PDF gives C, nonce, tag", what: "lock; a wrong key is refused" },
+    { m: fn("AES-GCM", mi("K"), mtx("PDF")) + mo("→") + row(mi("C"), mo(","), mi("nonce"), mo(","), mi("tag")), label: "AES-GCM of K and the PDF gives C, nonce, tag", what: "lock" },
+    {
+      m:
+        `<msup>${mi("AES-GCM")}${row(mo("−"), mn(1))}</msup>` +
+        mo("(") +
+        [row(mi("K"), "<mo>′</mo>"), mi("C"), mi("nonce"), mi("tag")].join(mo(",")) +
+        mo(")") +
+        mo("→") +
+        mtx("PDF"),
+      label: "AES-GCM inverse of K prime, C, nonce and tag gives the PDF",
+      what: "unlock: the tag is checked first; a wrong K′ gives ⊥, refused",
+    },
   ];
   if (all)
     lines.push(
@@ -76,6 +83,11 @@ function formulas(all: boolean, n: number): { m: string; label: string; what: st
   });
   if (all)
     lines.push(
+      {
+        m: row(mi("S"), eq, `<munder>${mo("∑")}${mi("c")}</munder>`, sup(row(mo("("), mo("−"), mn(1), mo(")")), row(sub("m", "c"), mo("/"), mn(2))), sub("E", "c")),
+        label: "S equals the sum over c of minus 1 to the m c over 2 times E c",
+        what: "Mermin value: c is a basis set with an even number m of Ys, E_c its average ±1 result",
+      },
       {
         m: row(sup(mn(2), row(mo("⌊"), mi("N"), mo("/"), mn(2), mo("⌋"))), mo("<"), mi("S"), mo("≤"), sup(mn(2), row(mi("N"), mo("−"), mn(1)))),
         label: "2 to the floor of N over 2, less than S, at most 2 to the N minus 1",
@@ -143,7 +155,7 @@ export function CheatSheet({ rule, n }: { rule: Rule; n: number }) {
         </dl>
       </details>
       <details>
-        <summary>Core formulas</summary>
+        <summary>Formulas</summary>
         <ul className={styles.forms}>
           {formulas(all, n).map((l) => (
             <li key={l.label}>

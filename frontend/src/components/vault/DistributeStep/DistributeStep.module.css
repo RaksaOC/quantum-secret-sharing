@@ -142,33 +142,6 @@
   display: grid;
   gap: 16px;
 }
-.collected {
-  display: grid;
-  gap: 10px;
-  padding: 18px 20px;
-  border-radius: var(--r-card);
-  background: var(--card);
-}
-.person {
-  display: grid;
-  grid-template-columns: 26px 34px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-}
-.personMath {
-  font-size: 1.05rem;
-}
-.vaultDot {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--bg);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
 .full {
   grid-column: 1 / -1;
 }
@@ -176,24 +149,6 @@
   display: grid;
   gap: 16px;
   min-width: 0;
-}
-.sumRow {
-  position: relative;
-  margin-top: 12px;
-  padding-top: 14px;
-  border-top: 2px solid color-mix(in srgb, var(--ink) 55%, transparent);
-}
-.sumRow::before {
-  content: "⊕ of the rows above";
-  position: absolute;
-  top: -0.75em;
-  right: 0;
-  padding: 0 8px;
-  background: var(--card);
-  font-family: var(--f-mono);
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--ink);
 }
 
 /* 3.4, any-k: each holder's link on its own */
@@ -275,7 +230,7 @@
 .pickRatio {
   color: var(--ink);
 }
-/* 3.4 below the map: where the rounds went (bars | error rate), then the collected bits and the verdict, full width */
+/* 3.4 below the map: where the rounds went (bars | error rate), then the verdict, full width */
 .after {
   grid-column: 1 / -1;
   display: grid;

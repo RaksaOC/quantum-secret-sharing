@@ -56,22 +56,3 @@
   color: var(--one);
   font-weight: 600;
 }
-/* R is built from the rows above (R = r₁ ⊕ … ⊕ rₙ), so it sits under a line */
-.sum {
-  position: relative;
-  margin-top: 12px;
-  padding-top: 14px;
-  border-top: 2px solid color-mix(in srgb, var(--ink) 55%, transparent);
-}
-.sum::before {
-  content: "⊕ of the rows above";
-  position: absolute;
-  top: -0.75em;
-  right: 0;
-  padding: 0 8px;
-  background: var(--card);
-  font-family: var(--f-mono);
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--ink);
-}

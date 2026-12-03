@@ -46,7 +46,7 @@ uv run jupyter lab        # open notebooks/
 ## Run Module 6
 
 Run from `backend/notebooks` in the Git checkout. Module 6 reads Modules 1–5
-from the pinned main commit and runs the vault policy regression against the
+from the commit pinned in `HEAD_REVIEWED` (the 4 Dec 2026 rerun) and runs the vault policy regression against the
 checked-out backend. A shallow checkout may need to fetch the pinned commit.
 
 ```powershell
