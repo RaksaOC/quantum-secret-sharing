@@ -51,6 +51,7 @@
   font-size: 1.4rem;
 }
 .steps {
+  min-width: 0; /* lets the stepper scroll sideways on a phone instead of widening the page */
   scroll-margin-top: 12px;
 }
 .stepHead {

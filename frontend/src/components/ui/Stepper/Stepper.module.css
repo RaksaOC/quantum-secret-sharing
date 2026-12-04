@@ -80,20 +80,23 @@
 .steps button:not(:disabled):hover .label {
   color: var(--ink);
 }
+/* phone: one row that scrolls sideways, without a scrollbar; the edges fade */
 @media (max-width: 640px) {
-  .label {
+  .steps {
+    position: relative;
+    grid-auto-columns: minmax(128px, 1fr);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding: 4px 24px;
+    margin: -4px calc(-1 * clamp(16px, 4vw, 40px)) 0;
+    mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  }
+  .steps::-webkit-scrollbar {
     display: none;
   }
-  .now .label {
-    display: block;
-    position: absolute;
-    top: 40px;
-    left: 50%;
-    transform: translateX(-50%);
-    overflow: visible;
-  }
-  .steps {
-    padding-bottom: 22px;
+  .label {
+    font-size: 0.74rem;
   }
 }
 
@@ -136,17 +139,18 @@
 }
 @media (max-width: 640px) {
   .subs {
-    top: 10px;
-    left: calc(50% + 18px);
-    width: calc(100% - 30px);
+    top: 4px;
+    left: calc(50% + 20px);
+    width: calc(100% - 34px);
   }
+  /* wider columns and bigger tap areas, so a small step is easy to hit */
   .steps .sub {
-    width: 12px;
-    height: 12px;
+    width: 22px;
+    height: 24px;
   }
   .sub i {
-    width: 7px;
-    height: 7px;
+    width: 9px;
+    height: 9px;
     border-width: 1.5px;
   }
 }

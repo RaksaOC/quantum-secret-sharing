@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useEffect, useRef } from "react";
 import { cx } from "@/lib/cx";
 import styles from "./Stepper.module.css";
 
@@ -17,8 +18,17 @@ interface Props {
 
 /** Numbered steps; finished and reachable steps are clickable. A step with small steps shows them as dots. */
 export function Stepper({ steps, current, reachable, onGo, subs = {}, sub = 0, subReachable = () => 0 }: Props) {
+  // On a phone the row scrolls sideways; keep the current step in the middle.
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const ol = list.current;
+    const li = ol?.children[current] as HTMLElement | undefined;
+    if (!ol || !li || ol.scrollWidth <= ol.clientWidth) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ol.scrollTo({ left: li.offsetLeft + li.offsetWidth / 2 - ol.clientWidth / 2, behavior: still ? "auto" : "smooth" });
+  }, [current, sub]);
   return (
-    <ol className={styles.steps} aria-label="Progress">
+    <ol ref={list} className={styles.steps} aria-label="Progress">
       {steps.map((s, i) => {
         const small = subs[i];
         return (

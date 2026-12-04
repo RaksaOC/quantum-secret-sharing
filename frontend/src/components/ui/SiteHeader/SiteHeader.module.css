@@ -19,6 +19,18 @@
   font-size: 1.05rem;
   white-space: nowrap;
 }
+/* a phone shows only the short name */
+.short {
+  display: none;
+}
+@media (max-width: 640px) {
+  .full {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}
 .tools {
   display: flex;
   align-items: center;

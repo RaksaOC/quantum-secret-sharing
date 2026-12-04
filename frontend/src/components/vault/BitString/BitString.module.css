@@ -50,11 +50,12 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .line {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
-  padding: 8px 10px;
+  padding: 8px 40px 8px 10px;
   border-radius: var(--r-in);
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
   background: color-mix(in srgb, var(--accent) 8%, transparent);
@@ -99,8 +100,11 @@
   font-style: normal;
   color: var(--muted);
 }
+/* top right, also when the sum wraps */
 .clear {
-  margin-left: auto;
+  position: absolute;
+  top: 6px;
+  right: 6px;
   width: 26px;
   height: 26px;
   border: 0;

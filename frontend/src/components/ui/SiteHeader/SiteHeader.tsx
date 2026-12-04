@@ -7,9 +7,10 @@ import styles from "./SiteHeader.module.css";
 export function SiteHeader({ onBrand, actions }: { onBrand?: () => void; actions?: ReactNode }) {
   return (
     <header className={styles.header}>
-      <Link href="/" className={styles.brand} onClick={onBrand}>
+      <Link href="/" className={styles.brand} onClick={onBrand} aria-label="Quantum Secret Sharing">
         <BrandMark />
-        <span>Quantum Secret Sharing</span>
+        <span className={styles.full} aria-hidden="true">Quantum Secret Sharing</span>
+        <span className={styles.short} aria-hidden="true">QSS</span>
       </Link>
       <div className={styles.tools}>
         <ThemeToggle />
