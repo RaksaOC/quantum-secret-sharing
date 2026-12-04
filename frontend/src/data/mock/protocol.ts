@@ -1,17 +1,23 @@
 /* Mock HBB distribution: a seeded generator with the same statistics the real protocol (backend,
    Qiskit Aer) produces, so the whole app can be clicked through with no backend. Nothing quantum runs. */
 import { SPY_ERROR, TOTAL_ROUNDS, summarise, type Distribution, type Round } from "@/domain/protocol";
-import type { Basis, Noise, VaultConfig } from "@/domain/vault";
+import type { Basis, VaultConfig } from "@/domain/vault";
 import { mulberry32 } from "@/lib/prng";
 
-/** Mock flip rate per qubit for each channel. */
-const NOISE_FLIP: Record<Noise, number> = { none: 0.004, high: 0.21 };
+/** Mock error rate of a kept round: each 1-qubit gate keeps the parity with 1 − 4p/3, each CNOT with
+ *  1 − 16p/15, each readout with 1 − 2r. Suppression saves one gate per Y. Close to Aer within a few %. */
+function noiseRate(cfg: VaultConfig, parties: number): number {
+  if (cfg.noise !== "high") return 0.004;
+  const oneQubitGates = 1 + parties + (cfg.suppress ? 0 : parties / 2);
+  const E = (1 - (4 * cfg.p) / 3) ** oneQubitGates * (1 - (16 * cfg.p) / 15) ** (parties - 1) * (1 - 2 * cfg.r) ** parties;
+  return (1 - E) / 2;
+}
 
 export function distribute(cfg: VaultConfig, seed: number): Distribution {
   const rand = mulberry32(seed);
   const parties = cfg.holders.length + 1;
   const tapped = cfg.holders.flatMap((h, i) => (cfg.eve.includes(h.id) ? [i + 1] : []));
-  const p = Math.min(0.5, (tapped.length ? SPY_ERROR : 0) + NOISE_FLIP[cfg.noise]);
+  const p = Math.min(0.5, (tapped.length ? SPY_ERROR : 0) + noiseRate(cfg, parties));
   const rounds: Round[] = Array.from({ length: TOTAL_ROUNDS }, (_, index) => {
     const bases: Basis[] = Array.from({ length: parties }, () => (rand() < 0.5 ? "X" : "Y"));
     const yCount = bases.filter((b) => b === "Y").length;

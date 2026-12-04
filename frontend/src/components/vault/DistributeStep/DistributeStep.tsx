@@ -163,6 +163,7 @@ export function DistributeStep({ vault }: { vault: Vault }) {
   // any-k: one 2-qubit link per holder (the mock runs GHZ rounds in both modes, so ask the rounds)
   const pairs = cfg.rule !== "all" && (!dist || dist.rounds[0]?.parties.length === 2);
   const noisy = cfg.noise === "high";
+  const suppress = noisy && cfg.suppress;
   /** any-k: the round map in one block per holder's link */
   const mapRows = useMemo<MapRow[] | undefined>(
     () =>
@@ -250,7 +251,7 @@ export function DistributeStep({ vault }: { vault: Vault }) {
             <>
               <section className={styles.stage}>
                 <span className={ui.label}>{pairs ? "The circuits, run on Qiskit Aer" : "The circuit, run on Qiskit Aer"}</span>
-                {pairs ? <LinkCircuits holders={cfg.holders} eve={cfg.eve} noisy={noisy} /> : <GhzCircuit holders={cfg.holders} eve={cfg.eve} noisy={noisy} />}
+                {pairs ? <LinkCircuits holders={cfg.holders} eve={cfg.eve} noisy={noisy} suppress={suppress} /> : <GhzCircuit holders={cfg.holders} eve={cfg.eve} noisy={noisy} suppress={suppress} />}
               </section>
               <section className={styles.panel}>
                 <div className={styles.intro}>
@@ -269,9 +270,9 @@ export function DistributeStep({ vault }: { vault: Vault }) {
               <section className={styles.stage}>
                 <span className={ui.label}>{pairs ? "The circuits, one round" : "The circuit, one round"}</span>
                 {pairs ? (
-                  <LinkCircuits holders={cfg.holders} eve={cfg.eve} noisy={noisy} rounds={dist.rounds} current={cur} phase={phase} />
+                  <LinkCircuits holders={cfg.holders} eve={cfg.eve} noisy={noisy} suppress={suppress} rounds={dist.rounds} current={cur} phase={phase} />
                 ) : (
-                  <GhzCircuit holders={cfg.holders} eve={cfg.eve} noisy={noisy} round={round} phase={phase} />
+                  <GhzCircuit holders={cfg.holders} eve={cfg.eve} noisy={noisy} suppress={suppress} round={round} phase={phase} />
                 )}
               </section>
               <section className={styles.panel}>
@@ -302,9 +303,9 @@ export function DistributeStep({ vault }: { vault: Vault }) {
               <section className={styles.stage}>
                 {round &&
                   (pairs ? (
-                    <LinkCircuits holders={cfg.holders} eve={cfg.eve} noisy={noisy} rounds={dist.rounds} current={cur} phase={phase} fast={fast} />
+                    <LinkCircuits holders={cfg.holders} eve={cfg.eve} noisy={noisy} suppress={suppress} rounds={dist.rounds} current={cur} phase={phase} fast={fast} />
                   ) : (
-                    <GhzCircuit holders={cfg.holders} eve={cfg.eve} noisy={noisy} round={round} phase={phase} fast={fast} />
+                    <GhzCircuit holders={cfg.holders} eve={cfg.eve} noisy={noisy} suppress={suppress} round={round} phase={phase} fast={fast} />
                   ))}
                 <div className={styles.live}>
                   <div className={styles.stats}>
@@ -482,8 +483,10 @@ export function DistributeStep({ vault }: { vault: Vault }) {
                         <b>Too noisy to trust · aborted</b>
                         <p>
                           e = {(dist.errorRate * 100).toFixed(1)}%.{" "}
-                          {undelivered
+                          {undelivered && pairs
                             ? "The test passed, but noise left the two ends of a link with different keys, so a share can't be delivered."
+                            : undelivered
+                            ? `Under ${THRESHOLD * 100}%, so the test passed, but noise still left wrong bits in the key rounds: the shares would not give back K. The vault keeps none.`
                             : `Over ${THRESHOLD * 100}%. Noise and a spy look the same, so the protocol plays safe and aborts.`}
                         </p>
                         <div className={styles.actions}>

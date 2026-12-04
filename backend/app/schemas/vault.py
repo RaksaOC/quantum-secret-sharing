@@ -28,6 +28,9 @@ class DistributeRequest(BaseModel):
     k: int = 2
     eve: list[str] = Field([], description="ids of the holders whose lines Eve taps (none, one or several)")
     noise: Literal["none", "high"] = "none"
+    p: float = Field(0.06, ge=0, le=0.15, description="Noisy channel: depolarising error on every gate")
+    r: float = Field(0.03, ge=0, le=0.10, description="Noisy channel: readout error on every result")
+    suppress: bool = Field(False, description="Error suppression: the Y basis as one gate instead of two")
     seed: int | None = Field(None, description="Seed the QRNG stream to repeat a run exactly")
 
 
@@ -103,6 +106,8 @@ class DistributeOut(BaseModel):
     rounds: list[RoundOut]
     aborted: bool
     reason: Literal["ok", "spy", "noise"]
+    undelivered: bool = False
+    """The test passed, but noise left wrong key bits, so the shares would not give back the key."""
     mermin: MerminOut | None
     links: list[LinkOut] | None
     shares: list[ShareOut] | None

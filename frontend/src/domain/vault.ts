@@ -18,6 +18,12 @@ export interface VaultConfig {
   /** ids of the holders whose quantum links Eve taps: none, one or several */
   eve: string[];
   noise: Noise;
+  /** Noisy channel: depolarising error on every gate, 0 to 0.15 */
+  p: number;
+  /** Noisy channel: readout error on every result, 0 to 0.10 */
+  r: number;
+  /** Error suppression: the Y basis as one gate instead of two */
+  suppress: boolean;
 }
 
 export interface VaultFile {

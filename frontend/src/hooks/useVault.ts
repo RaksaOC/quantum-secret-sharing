@@ -122,7 +122,7 @@ export function useVault() {
     let live = true;
     (async () => {
       try {
-        const [snap, original, unlocked] = await Promise.all([services.vault.load(saved.id, saved.cfg), readFile("original"), readFile("opened")]);
+        const [snap, original, unlocked] = await Promise.all([services.vault.load(saved.id, { ...DEFAULT_CONFIG, ...saved.cfg }), readFile("original"), readFile("opened")]);
         if (!live) return;
         if (!original) {
           // the server has the vault, but this browser no longer has the PDF to show
@@ -135,7 +135,7 @@ export function useVault() {
         const { reachable, subReachable } = progress(made);
         const at = Math.min(saved.step, reachable);
         setFileState(original);
-        setCfgState(saved.cfg);
+        setCfgState({ ...DEFAULT_CONFIG, ...saved.cfg }); // sessions saved before p, r and suppress existed
         setPresent(saved.present);
         setVkey(snap.vkey);
         setDist(snap.dist);

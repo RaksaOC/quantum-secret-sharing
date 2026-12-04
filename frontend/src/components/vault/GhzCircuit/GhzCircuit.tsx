@@ -36,6 +36,8 @@ interface Props {
   eve?: string[];
   /** Noisy channel: mark where gate and readout noise can strike */
   noisy?: boolean;
+  /** Error suppression: the Y basis is one gate (U) instead of S† then H */
+  suppress?: boolean;
   /** A round to play on the circuit. Without one, the bare circuit builds itself once. */
   round?: Round | null;
   /** 0 → 1 through the round; 1 shows it finished. */
@@ -49,7 +51,7 @@ interface Props {
  * With a round it plays that round: gates fire, each wire gets its random basis (X: H; Y: S† then H), then its measured bit.
  * In any-k mode each holder has their own 2-qubit pair: see LinkCircuits.
  */
-export function GhzCircuit({ holders, parties, caption = true, eve = [], noisy = false, round = null, phase = 1, fast = false }: Props) {
+export function GhzCircuit({ holders, parties, caption = true, eve = [], noisy = false, suppress = false, round = null, phase = 1, fast = false }: Props) {
   const who = round ? round.parties : (parties ?? [0, ...holders.map((_, i) => i + 1)]);
   const nameOf = (p: number) => (p === 0 ? "Vault" : short(holders[p - 1]?.name.trim() ?? "?"));
   const n = who.length;
@@ -179,7 +181,7 @@ export function GhzCircuit({ holders, parties, caption = true, eve = [], noisy =
             <g key={`m${i}`}>
               {basesOn && basis ? (
                 <motion.g key={basis} initial={fast ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-                  {basis === "Y" && (
+                  {basis === "Y" && !suppress && (
                     <g className={styles.hit} {...bind({ label: "S†", tag: "Y basis", what: "Turns the Y axis onto X, so the H after it can read Y." })}>
                       <Gate x={xSdg} y={y(i)} label="S†" cls={styles.basisY} />
                     </g>
@@ -187,12 +189,14 @@ export function GhzCircuit({ holders, parties, caption = true, eve = [], noisy =
                   <g
                     className={styles.hit}
                     {...bind(
-                      basis === "Y"
+                      basis === "Y" && suppress
+                        ? { label: "U", tag: "Y basis, suppressed", what: "S† and H as one gate: the same turn, but one chance for noise instead of two." }
+                        : basis === "Y"
                         ? { label: "H", tag: "Y basis", what: "After S†, turns Y into 0/1 so the meter reads the Y basis." }
                         : { label: "H", tag: "X basis", what: "Turns the X axis into 0/1 so the meter reads the X basis." },
                     )}
                   >
-                    <Gate x={xBH} y={y(i)} label="H" cls={basis === "Y" ? styles.basisY : styles.basisX} />
+                    <Gate x={xBH} y={y(i)} label={basis === "Y" && suppress ? "U" : "H"} cls={basis === "Y" ? styles.basisY : styles.basisX} />
                   </g>
                 </motion.g>
               ) : (
@@ -290,6 +294,7 @@ export function LinkCircuits({
   holders,
   eve = [],
   noisy = false,
+  suppress = false,
   rounds,
   current = 0,
   phase = 1,
@@ -298,6 +303,7 @@ export function LinkCircuits({
   holders: Holder[];
   eve?: string[];
   noisy?: boolean;
+  suppress?: boolean;
   rounds?: Round[];
   current?: number;
   phase?: number;
@@ -327,6 +333,7 @@ export function LinkCircuits({
               caption={false}
               eve={eve}
               noisy={noisy}
+              suppress={suppress}
               round={rounds && at !== undefined ? rounds[at] : null}
               phase={on ? phase : 1}
               fast={on ? fast : true}

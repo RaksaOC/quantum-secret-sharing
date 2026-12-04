@@ -36,7 +36,7 @@ function toDistribution(d: DistributeDto, cfg: VaultConfig): Distribution {
     aborted: d.aborted,
     reason: d.reason,
     mermin: d.mermin ?? tally.mermin,
-    undelivered: Boolean(d.links?.some((l) => l.accepted && !l.delivered)),
+    undelivered: Boolean(d.undelivered || d.links?.some((l) => l.accepted && !l.delivered)),
     linkKeys: d.links?.map((l) => bytes(l.q_hex)),
   };
 }
@@ -51,9 +51,9 @@ export function createApiServices(): Services {
         return toVaultKey(await http.json<CreateDto>("/vault/create", { method: "POST", body: form }));
       },
       async distribute(vault, cfg) {
-        const { rule, k, eve, noise } = cfg;
+        const { rule, k, eve, noise, p, r, suppress } = cfg;
         const holders = cfg.holders.map(({ id, name }) => ({ id, name }));
-        const d = await http.post<DistributeDto>(vaultPath(vault.id, "distribute"), { holders, rule, k, eve, noise });
+        const d = await http.post<DistributeDto>(vaultPath(vault.id, "distribute"), { holders, rule, k, eve, noise, p, r, suppress });
         return { dist: toDistribution(d, cfg), shares: toShares(d) };
       },
       async keygen(vault) {

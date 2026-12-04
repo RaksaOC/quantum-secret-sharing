@@ -55,7 +55,14 @@ class HbbResult:
         return len(self.rounds[0].bases)
 
 
-def run_rounds(n_rounds: int, n_participants: int, rng: random.Random, noise_model: NoiseModel | None = None, attack=None) -> list[RawRound]:
+def run_rounds(
+    n_rounds: int,
+    n_participants: int,
+    rng: random.Random,
+    noise_model: NoiseModel | None = None,
+    attack=None,
+    suppress: bool = False,
+) -> list[RawRound]:
     """Many rounds in few Aer jobs: one circuit per (basis combination, Eve's choice),
     shots = how often that combination was drawn. Same statistics as one job per round,
     about 10× faster."""
@@ -73,7 +80,7 @@ def run_rounds(n_rounds: int, n_participants: int, rng: random.Random, noise_mod
         qc = build_ghz(n)
         if attack is not None:
             attack.apply(qc, choice)                             # Eve acts before the holders measure
-        apply_measurement_bases(qc, list(combo))
+        apply_measurement_bases(qc, list(combo), suppress)
         job = sim.run(qc, shots=len(idxs), memory=True, seed_simulator=rng.randrange(2**31))
         for idx, s in zip(idxs, job.result().get_memory()):     # shot k belongs to round idxs[k]: keep the order
             results[idx] = bits_from_string(holder_part(s, n), n)
@@ -98,6 +105,7 @@ def run_protocol(
     check_fraction: float = 0.25,
     attack=None,
     noise_model: NoiseModel | None = None,
+    suppress: bool = False,
     rng: random.Random | None = None,
     seed: int | None = None,
     n_rounds: int = 1024,
@@ -118,7 +126,7 @@ def run_protocol(
 
     n = min(n_rounds, max_rounds)
     while True:
-        rounds = run_rounds(n, n_participants, rng, noise_model=noise_model, attack=attack)
+        rounds = run_rounds(n, n_participants, rng, noise_model=noise_model, attack=attack, suppress=suppress)
         kept = sift(rounds)
         check, key_rounds = split_check_rounds(kept, check_fraction, rng)   # chosen only now, after measuring
         if len(key_rounds) >= key_bits or n >= max_rounds:

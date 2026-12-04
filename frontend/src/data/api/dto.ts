@@ -58,6 +58,8 @@ export interface DistributeDto {
   rounds: RoundDto[];
   aborted: boolean;
   reason: "ok" | "spy" | "noise";
+  /** the test passed, but noise left wrong key bits (older sessions lack it) */
+  undelivered?: boolean;
   mermin: { S: number; quantum: number; classical: number } | null;
   links: { q_hex: string; accepted: boolean; delivered: boolean }[] | null;
   shares: { holder_id: string; x: number; hex: string }[] | null;

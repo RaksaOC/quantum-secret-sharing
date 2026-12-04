@@ -163,3 +163,20 @@ def test_errors_come_in_the_same_envelope(client, vault):
     invalid = client.post(f"{url}/distribute", json={"holders": HOLDERS[:1]})
     body = invalid.json()
     assert invalid.status_code == 422 and body["code"] == "invalid" and "holders" in body["message"]
+
+
+@pytest.mark.parametrize("bad", [{"p": 0.2}, {"r": -0.01}, {"r": 0.11}])
+def test_noise_settings_are_validated(client, vault, bad):
+    _, _, url = vault
+    response = client.post(f"{url}/distribute", json={"holders": HOLDERS[:3], "noise": "high", **bad})
+    assert response.status_code == 422
+
+
+def test_light_noise_passes_the_test_but_gives_no_shares(client, vault):
+    _, _, url = vault
+    options = {"noise": "high", "p": 0.01, "r": 0.01, "suppress": True}
+    distribution = data(client.post(f"{url}/distribute", json={"holders": HOLDERS[:3], "seed": 42, **options}))
+    checks = [r for r in distribution["rounds"] if r["check"]]
+    assert sum(r["error"] for r in checks) / len(checks) <= 0.11      # the test alone would accept
+    assert distribution["aborted"] and distribution["reason"] == "noise" and distribution["undelivered"]
+    assert distribution["shares"] is None

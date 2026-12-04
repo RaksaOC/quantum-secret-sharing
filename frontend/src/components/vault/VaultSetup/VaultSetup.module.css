@@ -141,25 +141,60 @@
 .tap:disabled {
   cursor: default;
 }
-.box i,
-.params dt i {
+.box i {
   font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", serif;
   font-size: 1.08em;
 }
-.params {
+.slider {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 6px 12px;
-  margin: 0;
+  gap: 2px;
 }
-.params dt {
+.sliderHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+.sliderName {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-width: 6.5em;
   color: var(--ink);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.params dd {
+.sliderName i {
+  font-family: "STIX Two Math", "Latin Modern Math", "Cambria Math", serif;
+  font-size: 1.08em;
+}
+.sliderWhat {
+  color: var(--muted);
+}
+.slider input {
+  width: 100%;
+  height: 28px;
   margin: 0;
+  accent-color: var(--warn);
+  cursor: pointer;
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  accent-color: var(--warn);
+  cursor: pointer;
+}
+.check b {
+  color: var(--ink);
 }

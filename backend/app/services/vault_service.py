@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 from app.core.config import get_settings
 from app.core.errors import VaultStateError
-from app.crypto import aes, shamir
+from app.crypto import aes, shamir, xor_split
 from app.crypto.pqc import generate_keypair, open_share, seal_share
 from app.crypto.xor_split import xor_bytes
 from app.domain.models import SimHolder, VaultSession
@@ -28,7 +28,7 @@ from app.quantum.bases import expected_parity
 from app.quantum.eve import InterceptResend
 from app.quantum.hbb import HbbResult, run_protocol
 from app.quantum.mermin import mermin_bounds, verdict
-from app.quantum.noise import NOISE_LEVELS, build_noise_model
+from app.quantum.noise import build_noise_model
 from app.quantum.qrng import new_rng
 from app.repositories.session_store import SessionStore
 from app.schemas.vault import (
@@ -144,13 +144,14 @@ def distribute(store: SessionStore, session_id: str, req: DistributeRequest) -> 
     tapped = sorted({holder_numbers[holder_id] for holder_id in req.eve})
 
     rng = new_rng(req.seed)
-    p, r = NOISE_LEVELS[req.noise]
+    p, r = (req.p, req.r) if req.noise == "high" else (0.0, 0.0)
     settings = get_settings()
     threshold = settings.abort_threshold
     options = {
         "rng": rng,
         "noise_model": build_noise_model(p, r),
         "check_fraction": settings.check_fraction,
+        "suppress": req.suppress and req.noise == "high",
     }
     mask = None
     links = None
@@ -163,7 +164,11 @@ def distribute(store: SessionStore, session_id: str, req: DistributeRequest) -> 
         attack = InterceptResend(tuple(tapped)) if tapped else None
         res = run_protocol(n, key=key, attack=attack, **options)
         metrics = verdict(res, threshold)
-        accepted = metrics["accept"] and res.check_rounds > 0
+        passed = metrics["accept"] and res.check_rounds > 0
+        # A low error rate passes the test, yet each broken key round leaves a wrong bit in the
+        # holders' answers; without key error correction the shares would not give back K.
+        undelivered = passed and xor_split.combine(res.shares) != key
+        accepted = passed and not undelivered
         error_rate = metrics["e"]
         quantum, classical = mermin_bounds(n_qubits)
         mermin = MerminOut(S=metrics["S"], quantum=quantum, classical=classical)
@@ -194,6 +199,7 @@ def distribute(store: SessionStore, session_id: str, req: DistributeRequest) -> 
             holders.append(holder)
 
         accepted = all(link.accepted and link.delivered for link in links)
+        undelivered = any(link.accepted and not link.delivered for link in links)
         error_rate = max(link_rates)
         rounds = [
             round_ for group in zip_longest(*link_rounds) for round_ in group if round_ is not None
@@ -214,6 +220,7 @@ def distribute(store: SessionStore, session_id: str, req: DistributeRequest) -> 
         rounds=rounds,
         aborted=not accepted,
         reason=reason,
+        undelivered=undelivered,
         mermin=mermin,
         links=links,
         shares=shares,

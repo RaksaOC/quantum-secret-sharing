@@ -10,8 +10,9 @@ export const KEY_BITS = 256;
 /** Where a round's animation shows the measured results (0 → 1 through the round). */
 export const RESULT_AT = 0.8;
 
-/** The noisy channel, as the backend simulates it (backend/app/quantum/noise.py). */
-export const NOISE_LEVEL = { p: 0.06, r: 0.03 };
+/** The noisy channel's starting values (backend/app/quantum/noise.py) and the sliders' ranges. */
+export const NOISE_DEFAULT = { p: 0.06, r: 0.03 };
+export const NOISE_MAX = { p: 0.15, r: 0.1 };
 
 /** Error rate a spy causes: measuring a GHZ qubit in the wrong basis breaks the correlation in 1 of 4 check rounds. */
 export const SPY_ERROR = 0.25;

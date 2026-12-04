@@ -2,11 +2,8 @@
 
 from qiskit_aer.noise import NoiseModel, ReadoutError, depolarizing_error
 
-# The vault's channel settings: (gate error p, readout error r).
-NOISE_LEVELS: dict[str, tuple[float, float]] = {
-    "none": (0.0, 0.0),
-    "high": (0.06, 0.03),
-}
+# The app's noisy-channel defaults: gate error p, readout error r (the user can move both).
+DEFAULT_P, DEFAULT_R = 0.06, 0.03
 
 
 def build_noise_model(p: float = 0.0, r: float = 0.0) -> NoiseModel | None:
@@ -18,7 +15,7 @@ def build_noise_model(p: float = 0.0, r: float = 0.0) -> NoiseModel | None:
 
     model = NoiseModel()
     if p:
-        model.add_all_qubit_quantum_error(depolarizing_error(p, 1), ["h", "s", "sdg", "z"])
+        model.add_all_qubit_quantum_error(depolarizing_error(p, 1), ["h", "s", "sdg", "z", "u"])
         model.add_all_qubit_quantum_error(depolarizing_error(p, 2), ["cx"])
     if r:
         model.add_all_qubit_readout_error(ReadoutError([[1 - r, r], [r, 1 - r]]))

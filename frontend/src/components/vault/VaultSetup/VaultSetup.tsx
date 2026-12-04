@@ -4,7 +4,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import ui from "@/components/ui/primitives/primitives.module.css";
 import { cx } from "@/lib/cx";
 import { CHANNELS, EXTRA_HOLDERS, channelOf, type Channel } from "@/domain/participants";
-import { NOISE_LEVEL } from "@/domain/protocol";
+import { NOISE_MAX } from "@/domain/protocol";
 import type { Rule } from "@/domain/vault";
 import type { Vault } from "@/hooks/useVault";
 import { NoiseIcon } from "../GhzCircuit";
@@ -86,7 +86,7 @@ export function VaultSetup({ vault }: { vault: Vault }) {
         <span className={ui.label}>Channel</span>
         <Segmented<Channel> value={channel} options={CHANNELS} onChange={vault.setChannel} label="Channel" />
         {channel === "eve" && <EveBox vault={vault} />}
-        {channel === "noisy" && <NoiseBox />}
+        {channel === "noisy" && <NoiseBox vault={vault} />}
       </div>
     </div>
   );
@@ -116,21 +116,41 @@ function EveBox({ vault }: { vault: Vault }) {
   );
 }
 
-/** The noisy channel's two numbers, with the marks the circuit uses for them. */
-function NoiseBox() {
+/** The noisy channel: sliders for its two numbers (with the marks the circuit uses for them), and suppression. */
+function NoiseBox({ vault }: { vault: Vault }) {
+  const { cfg, setCfg } = vault;
+  const sliders = [
+    { key: "p", icon: "gate", what: "chance each gate scrambles its qubit" },
+    { key: "r", icon: "readout", what: "chance each measured bit flips" },
+  ] as const;
   return (
     <div className={cx(styles.box, styles.noiseBox)}>
       <b className={styles.boxTitle}>Noisy channel</b>
-      <dl className={styles.params}>
-        <dt>
-          <NoiseIcon kind="gate" /> <i>p</i> = {pct(NOISE_LEVEL.p)}
-        </dt>
-        <dd>chance each gate scrambles its qubit</dd>
-        <dt>
-          <NoiseIcon kind="readout" /> <i>r</i> = {pct(NOISE_LEVEL.r)}
-        </dt>
-        <dd>chance each measured bit flips</dd>
-      </dl>
+      {sliders.map(({ key, icon, what }) => (
+        <label key={key} className={styles.slider}>
+          <span className={styles.sliderHead}>
+            <span className={styles.sliderName}>
+              <NoiseIcon kind={icon} /> <i>{key}</i> = {pct(cfg[key])}
+            </span>
+            <span className={styles.sliderWhat}>{what}</span>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={NOISE_MAX[key] * 100}
+            step={0.5}
+            value={Math.round(cfg[key] * 1000) / 10}
+            onChange={(e) => setCfg({ [key]: Number(e.target.value) / 100 })}
+            aria-label={`${key === "p" ? "Gate" : "Readout"} error ${key}, percent`}
+          />
+        </label>
+      ))}
+      <label className={styles.check}>
+        <input type="checkbox" checked={cfg.suppress} onChange={(e) => setCfg({ suppress: e.target.checked })} />
+        <span>
+          <b>Error suppression</b> · the Y basis as one gate instead of S† then H, so each Y qubit meets noise once, not twice
+        </span>
+      </label>
     </div>
   );
 }
