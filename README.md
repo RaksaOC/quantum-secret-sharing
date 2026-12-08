@@ -14,18 +14,61 @@ k of N, if that rule is chosen).
 
 ## AI Acknowledgment
 
-The students acknowledge the use of ChatGPT and Claude (Sonnet 5.5 and Opus 5.5) to correct grammar and lightly
-restructure the documentation, explain concepts and code, and help debug and refine the user interface. The
-prompts used are "Correct the grammar of this section and tighten its structure without changing the meaning" and
-"Assist in debugging this issue, or suggest a syntax fix or give snippet" The output from these prompts was used to polish the README and notebook text, and to
-guide changes that the students then reviewed and applied to the interface.
+### Where AI was used
 
-For the code, AI assisted only with debugging, explaining code, styling, theming, UI refinements and animations, generic components (mostly on the frontend). The students wrote most of the core code (backend), and
-reviewed, tested and verified all AI-assisted parts.
+Paths are from the repository root. Each file listed carries an `AI-assisted` comment at the line it refers to.
+Models are named as the students logged them; "ChatGPT" without a version means the version was not recorded.
 
-While the students acknowledge the usage of AI, the students maintain that they, Sao Visal, Chey Rotana, Man
-Arafat, Rith Seyhak, Ory Chanraksa and Keo Hengneitong, are the sole creators of this work and take full
-responsibility for the content therein, as outlined in CADT policies.
+| Path | Assistant | What it did | Size | Verified with | Understood |
+|---|---|---|---|---|---|
+| `backend/app/quantum/bases.py` | ChatGPT | Debugged the X/Y rotations and the parity rule | Small | pytest, notebook checks | Yes |
+| `backend/app/quantum/hbb.py`, `sifting.py` | ChatGPT | Debugging | Small | pytest, notebook checks | Yes |
+| `backend/app/quantum/eve.py`, `mermin.py` | Claude Sonnet 5.5 | Debugging | Small | pytest, notebook checks | Yes |
+| `backend/app/quantum/noise.py` | ChatGPT | Qiskit Aer syntax for gate noise p and readout error r | Small | Notebook runs | Yes |
+| `backend/app/services/vault_service.py` | Claude, Claude Sonnet 5.5 | Debugged the any-k link key and the ML-KEM steps | Small | pytest | Yes |
+| `backend/notebooks/` (03, 04, 05, 06) | ChatGPT, ChatGPT-5, Claude Sonnet 5.5, Copilot (GPT Luna) | Plot and text styling, setup of the noise and randomness experiments, regression-test boilerplate, debugging asserts, explanations | Medium | Notebook reruns, regression checks | Yes |
+| `backend/tests/conftest.py`, `test_vault.py`, `test_suppression.py` | ChatGPT-5, ChatGPT | Drafted shared fixtures and the first Module 6 tests; Qiskit syntax for the Y-basis tests | Medium | pytest, Ruff | Yes |
+| `frontend/src/components/vault/3-distribute/` (`VaultSetup`, `GhzCircuit`, `PersonBits`, `RoundMap`), `frontend/src/domain/participants.ts` | ChatGPT | Noise sliders, error-suppression switch, noise markers, card and grid styling, default noise values | Medium | Typecheck, browser run | Yes |
+| `frontend/src/components/vault/3-distribute/VaultSetup/` | Copilot (GPT Luna) | Styling and colours of the Eve option | Small | Browser run | Yes |
+| `GhzCircuit.tsx`, `VaultApp.tsx`, `frontend/src/theme/deep-lab.css`, `ui/base/Icon/Icon.tsx` | Claude | Styling, layout and animation refinements, the dark theme, icons as CSS masks | Medium | Typecheck, browser run | Yes |
+| `frontend/src/domain/protocol.ts` | Claude Sonnet 5.5 | Debugging | Small | Typecheck, browser run | Yes |
+| Frontend structure, comments and tests | Claude Code (Opus 5.5) | Grouped components by step, moved icons to `public/icons`, trimmed comments, removed tests not tied to results | Medium | Typecheck, pytest, browser run | Yes |
+| `README.md`, notebook text | ChatGPT, Claude | Grammar and light restructuring | Small | Reread by the authors | Yes |
+
+### Remarks
+
+- The GHZ, HBB, sifting, Eve, Mermin, crypto and vault logic was written by the students; AI on those files was
+  limited to debugging.
+- On the frontend the students built the step flow and the circuit; AI helped with styling, theming, animation and
+  generic components.
+
+### Prompts used
+
+- "Correct the grammar of this section and tighten its structure without changing the meaning"
+- "Assist in debugging this issue, or suggest a syntax fix or give snippet"
+- "Explain why this Qiskit circuit gives a different parity than expected for the X and Y bases"
+- "Why does this test fail after sifting? Explain the error and suggest a fix"
+- "Show the Qiskit Aer syntax for adding depolarising noise to a gate and a readout error"
+- "Help debug this ML-KEM encapsulation step, the shared secrets do not match"
+- "Write pytest fixtures for a FastAPI test client with an in-memory store"
+- "Style this matplotlib plot so the two series are easy to compare"
+- "Explain what each of these randomness tests checks and how to read the p-value"
+- "Style this card and slider in CSS to match the dark theme"
+- "Make this component's layout responsive and reduce the animation"
+
+### How the output was checked
+
+AI-assisted code was checked with pytest (28 tests, 14 against PostgreSQL), Ruff, the TypeScript typecheck, the
+notebook regression checks, and browser runs of every scenario in the Validation table below.
+The table above gives the check used for each row.
+
+### Statement
+
+The students used ChatGPT (including ChatGPT-5), Claude (Sonnet 5.5, Opus 5.5 and Claude Code), and Copilot
+(GPT Luna) to debug and explain code, draft tests and notebook boilerplate, style plots and the interface, and
+correct the grammar of the documentation. Every AI-assisted part was reviewed, tested and applied by the students.
+The students, Sao Visal, Chey Rotana, Man Arafat, Rith Seyhak, Ory Chanraksa and Keo Hengneitong, remain the
+creators of this work and take full responsibility for it, as outlined in CADT policies.
 
 ## Run it
 
