@@ -1,3 +1,4 @@
+# AI-assisted (ChatGPT): Qiskit Aer syntax for depolarising gate noise p and readout error r.
 from qiskit_aer.noise import NoiseModel, ReadoutError, depolarizing_error
 
 DEFAULT_P, DEFAULT_R = 0.06, 0.03

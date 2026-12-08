@@ -1,4 +1,5 @@
 "use client";
+// AI-assisted (ChatGPT): noisy-channel sliders and error-suppression switch.
 
 import { Segmented } from "@/components/ui/controls/Segmented";
 import ui from "@/components/ui/base/primitives/primitives.module.css";
