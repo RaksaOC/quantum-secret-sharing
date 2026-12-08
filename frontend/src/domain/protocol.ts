@@ -79,6 +79,7 @@ function worst(rounds: Round[]): LinkTally | null {
   return worstLink;
 }
 
+// AI-assisted (<Claude Sonnet 5.5>): debugging.
 /** Each combination's term is 1 − 2·(its error rate), scaled to all 2^(n−1) combinations. */
 function mermin(rounds: Round[], cfg: VaultConfig) {
   const bounds = merminBounds(cfg.holders.length + 1);

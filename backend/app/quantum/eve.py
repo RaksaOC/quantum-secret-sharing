@@ -11,6 +11,7 @@ class InterceptResend:
     def choose(self, rng: random.Random) -> tuple[str, ...]:
         return tuple("XY"[rng.getrandbits(1)] for _ in self.targets)
 
+    # AI-assisted (<Claude Sonet 5.5>): debugging.
     def apply(self, qc: QuantumCircuit, choice: tuple[str, ...]) -> QuantumCircuit:
         reg = ClassicalRegister(len(self.targets), "eve")
         qc.add_register(reg)

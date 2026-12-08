@@ -17,7 +17,7 @@ class Verdict(TypedDict):
 def mermin_bounds(n: int) -> tuple[int, int]:
     return 2 ** (n - 1), 2 ** (n // 2)
 
-
+# AI-assisted (<Claude Sonnet 5.5>): debugging.
 def mermin_value(rounds: "Sequence[RawRound]") -> float:
     if not rounds:
         return 0.0
