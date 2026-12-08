@@ -1,6 +1,7 @@
 "use client";
 
 // AI-assisted (Claude): styling and animation refinements; the circuit itself is the students' work.
+// AI-assisted (ChatGPT): gate and readout noise markers.
 
 import { AnimatePresence } from "motion/react";
 import { useMemo } from "react";

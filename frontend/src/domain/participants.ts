@@ -1,3 +1,4 @@
+// AI-assisted (ChatGPT): wiring the default gate and readout noise probabilities into the vault config.
 import { NOISE_DEFAULT } from "./protocol";
 import type { Holder, VaultConfig } from "./vault";
 

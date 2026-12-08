@@ -1,3 +1,4 @@
+# AI-assisted (ChatGPT): Qiskit syntax for the Y-basis suppression tests.
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Operator
 
