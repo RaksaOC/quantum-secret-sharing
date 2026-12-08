@@ -1,3 +1,4 @@
+# AI-assisted (ChatGPT-5): drafted some of the shared test fixtures and helpers.
 import base64
 import os
 
