@@ -1,0 +1,67 @@
+.card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 18px 20px;
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.label {
+  font-family: var(--f-label);
+  text-transform: var(--label-tt);
+  letter-spacing: var(--label-track);
+  font-size: calc(0.72rem * var(--label-scale));
+  color: var(--muted);
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--f-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.count b {
+  color: var(--ink);
+}
+.row {
+  display: grid;
+  grid-template-columns: 24px 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+}
+.sym {
+  font-size: 1.05rem;
+}
+.vault {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.key {
+  color: var(--one);
+  font-weight: 600;
+}
+
+.link {
+  display: grid;
+  gap: 6px;
+}
+.link + .link {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}

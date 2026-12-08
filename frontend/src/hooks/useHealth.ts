@@ -5,7 +5,6 @@ import { services, type Health as Status } from "@/services";
 
 export type Health = { state: "checking" } | { state: "online"; data: Status } | { state: "offline" };
 
-/** Polls services.health so the UI can show whether FastAPI + Qiskit are up. */
 export function useHealth(intervalMs = 10_000): Health {
   const [health, setHealth] = useState<Health>({ state: "checking" });
   useEffect(() => {

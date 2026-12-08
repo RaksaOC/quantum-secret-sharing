@@ -1,0 +1,37 @@
+.bits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--muted);
+  opacity: 0.95;
+}
+.bits i {
+  font-style: normal;
+}
+.bits .one {
+  color: var(--one, var(--accent-text));
+}
+.bits em {
+  font-style: normal;
+  color: var(--muted);
+}
+.showAll {
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--accent-text);
+  font-size: 0.74rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.bits .showAll {
+  align-self: center;
+  font-family: var(--f-body);
+}
+.showAll:hover {
+  border-color: var(--accent);
+}
+

@@ -1,4 +1,4 @@
-import { VaultApp } from "@/components/vault/VaultApp";
+import { VaultApp } from "@/components/vault/shell/VaultApp";
 
 export default function Home() {
   return <VaultApp />;

@@ -1,9 +1,3 @@
-"""Collects every route module under one /api router.
-
-health   status of the API and its library versions
-vault    the vault steps: create, distribute, keygen, seal, reconstruct, unlock, audit
-"""
-
 from fastapi import APIRouter
 
 from app.api.routes import health, vault

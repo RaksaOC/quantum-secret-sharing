@@ -1,5 +1,3 @@
-"""Payloads of the vault steps (the `data` of each response envelope) and their requests."""
-
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -51,8 +49,8 @@ class RoundOut(BaseModel):
 
 class LinkOut(BaseModel):
     q_hex: str
-    """The link key q the vault drew from the QRNG and sent over this link (M = q ⊕ R, the holder
-    takes q = M ⊕ r). Shown for the demo, like K; a real vault would never return it."""
+    """The vault's copy of the link key q: d ⊕ p over this link's key rounds (the holder's copy is their
+    own results r). Shown for the demo, like K; a real vault would never return it."""
     accepted: bool
     delivered: bool
     """Both ends hold the same link key q, so the share sealed with it (step 5) will open."""
@@ -79,7 +77,6 @@ class KemKeyOut(BaseModel):
 
 
 class EnvelopeOut(BaseModel):
-    """One share sealed with ML-KEM: what actually travels."""
 
     holder_id: str
     ct_bytes: int
@@ -90,14 +87,12 @@ class EnvelopeOut(BaseModel):
 
 
 class KeygenOut(BaseModel):
-    """Step 5.1: fresh ML-KEM-768 key pairs for the vault and every holder (public halves only)."""
 
     vault: KemKeyOut
     holders: list[KemKeyOut]
 
 
 class SealOut(BaseModel):
-    """Step 5.3, any-k mode: each Shamir share sealed to its holder with L = HKDF(ss ‖ q)."""
 
     deliveries: list[EnvelopeOut]
 
@@ -118,8 +113,6 @@ class ReconstructRequest(BaseModel):
 
 
 class SessionOut(BaseModel):
-    """Everything a reloaded page needs to show the steps again: what each step answered, last time it ran.
-    A step that has not run (or was undone by re-running an earlier one) is null."""
 
     session_id: str
     filename: str

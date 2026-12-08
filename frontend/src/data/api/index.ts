@@ -43,7 +43,6 @@ function toDistribution(d: DistributeDto, cfg: VaultConfig): Distribution {
 
 export function createApiServices(): Services {
   return {
-    source: "api",
     vault: {
       async create(file) {
         const form = new FormData();

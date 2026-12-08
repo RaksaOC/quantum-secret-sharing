@@ -1,0 +1,64 @@
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.main {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  gap: 26px;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: clamp(8px, 2vw, 20px) clamp(16px, 4vw, 40px) 24px;
+}
+.top {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.top h1 {
+  font-size: clamp(1.8rem, 4.4vw, 2.6rem);
+}
+.step {
+  display: grid;
+  gap: 18px;
+}
+.stepHead {
+  display: grid;
+  gap: 4px;
+}
+.stepHead h2 {
+  font-size: 1.4rem;
+}
+.steps {
+  min-width: 0;
+  scroll-margin-top: 12px;
+}
+.stepHead {
+  justify-items: center;
+  text-align: center;
+}
+.kicker {
+  font-family: var(--f-label);
+  text-transform: var(--label-tt);
+  letter-spacing: var(--label-track);
+  font-size: calc(0.74rem * var(--label-scale));
+  color: var(--accent-text);
+}
+.notice {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--r-chip);
+  border: 1px solid var(--line);
+  color: var(--body);
+  text-align: center;
+  font-size: 0.9rem;
+}
+.restoring {
+  margin: 40px 0;
+  text-align: center;
+  color: var(--muted);
+}

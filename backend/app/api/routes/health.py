@@ -1,5 +1,3 @@
-"""Is the API up, and which quantum and crypto libraries is it running?"""
-
 from importlib.metadata import PackageNotFoundError, version
 
 from fastapi import APIRouter, Request

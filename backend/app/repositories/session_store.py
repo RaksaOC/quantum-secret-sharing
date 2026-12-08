@@ -1,13 +1,3 @@
-"""Where vault sessions live between requests: the port, and the in-memory adapter.
-
-The Postgres adapter is in repositories/postgres. Services use only this interface:
-
-    add(session)              store a new session
-    get(id)                   read it (no lock)
-    with edit(id) as session  read it locked; the changes are saved when the block ends without an error
-    delete(id)                forget it (no error if it is already gone)
-"""
-
 import threading
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager
@@ -25,7 +15,6 @@ class SessionStore(Protocol):
 
 
 class InMemorySessionStore:
-    """For tests and quick demos without a database. Lost on restart."""
 
     def __init__(self) -> None:
         self._items: dict[str, VaultSession] = {}

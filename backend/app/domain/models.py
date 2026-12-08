@@ -1,9 +1,3 @@
-"""Plain domain objects between the quantum/crypto layers and the API schemas.
-
-They hold secrets (K, each holder's share, ML-KEM private keys), so they never go to the
-client as-is; the services decide what is safe to return.
-"""
-
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -15,8 +9,6 @@ from app.crypto.aes import Sealed
 
 @dataclass
 class SimHolder:
-    """One participant, simulated server-side for the demo. In a real deployment `dk` and
-    `share` live only on the holder's device."""
 
     id: str
     name: str
@@ -34,7 +26,6 @@ class SimHolder:
 
 @dataclass
 class VaultSession:
-    """One vault: the sealed file, its policy, the holders and the audit log."""
 
     id: str
     filename: str

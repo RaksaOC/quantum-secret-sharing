@@ -1,5 +1,3 @@
-"""Shared error handling: every error becomes the same envelope as a success (see schemas/envelope.py)."""
-
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -9,7 +7,7 @@ from app.schemas.envelope import ApiResponse, Code
 
 
 class VaultStateError(Exception):
-    """The request doesn't fit the vault's current state (e.g. unlock before reconstruct)."""
+    ...
 
 
 class SessionNotFound(Exception):

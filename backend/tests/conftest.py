@@ -29,7 +29,6 @@ def pg_engine():
 
 @pytest.fixture(params=["memory", "postgres"])
 def store(request):
-    """Every vault test runs on both stores."""
     if request.param == "memory":
         return InMemorySessionStore()
     from app.repositories.postgres import PostgresSessionStore
@@ -41,7 +40,6 @@ def store(request):
 
 
 def data(response):
-    """The payload of a successful response, after checking its envelope."""
     body = response.json()
     assert response.status_code == body["status"] == 200, body
     assert body["code"] == "ok" and body["message"] is None

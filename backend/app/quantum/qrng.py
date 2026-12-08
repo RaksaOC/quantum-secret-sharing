@@ -1,14 +1,3 @@
-"""Quantum random number generator (Module 1). Its randomness tests live in the Module 6 notebook.
-
-Every qubit in |+> = H|0> is measured as 0 or 1 with probability 1/2. One Aer job of
-16 qubits x s shots gives 16·s random bits. `QuantumRandom` wraps that as a
-drop-in `random.Random`, so every random choice in the protocol (bases, check rounds,
-the key K, Shamir coefficients, link keys q, ML-KEM key seeds) comes from measured qubits.
-
-Honest caveat: Aer samples measurement outcomes with a classical PRNG, so on the simulator
-these bits are not physically quantum. Only `qrng_bits` would change on real hardware.
-"""
-
 import random
 
 from qiskit import QuantumCircuit
@@ -16,7 +5,6 @@ from qiskit_aer import AerSimulator
 
 
 def qrng_circuit(n_qubits: int) -> QuantumCircuit:
-    """H on every qubit, then measure them all."""
     qc = QuantumCircuit(n_qubits)
     qc.h(range(n_qubits))
     qc.measure_all()
@@ -24,7 +12,6 @@ def qrng_circuit(n_qubits: int) -> QuantumCircuit:
 
 
 def qrng_bits(n_qubits: int = 16, shots: int = 4096, seed: int | None = None) -> list[int]:
-    """n_qubits x shots random bits as a flat list of 0/1."""
     mem = AerSimulator(seed_simulator=seed).run(qrng_circuit(n_qubits), shots=shots, memory=True).result().get_memory()
     return [int(c) for s in mem for c in s]
 
@@ -34,26 +21,18 @@ MAX_SHOTS = 4096
 
 
 class QuantumRandom(random.Random):
-    """A random.Random whose bits come from measuring |+> qubits.
-    seed=None -> unrepeatable; seed=int -> the same stream every time (for tests and demos).
-
-    shots=int: every job is that size (the notebooks' fixed 4,096). shots=None: each job is sized to what is
-    asked. The first covers the request (K's 256 bits = 16 shots); each later one is at least twice the last,
-    up to MAX_SHOTS, so a distribution's thousands of one- and two-bit draws take a handful of jobs, not one each.
-    """
 
     def __init__(self, seed: int | None = None, qubits: int = 16, shots: int | None = 4096):
         self._seed, self._qubits, self._shots = seed, qubits, shots
         self._pool, self._pos, self.jobs = "", 0, 0
-        self._last = 0  # bits the last job made
-        self._made = 0  # bits made so far
+        self._last = 0
+        self._made = 0
         super().__init__()
 
     def seed(self, *args, **kwargs):
         pass
 
     def _job_shots(self, need: int) -> int:
-        """Shots for the next job, which must add at least `need` bits."""
         if self._shots is not None:
             return self._shots
         want = max(need, 2 * self._last)
@@ -89,5 +68,4 @@ class QuantumRandom(random.Random):
 
 
 def new_rng(seed: int | None = None) -> QuantumRandom:
-    """The project's one random source, with jobs sized to what is asked."""
     return QuantumRandom(seed, shots=None)

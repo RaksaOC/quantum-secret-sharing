@@ -1,6 +1,3 @@
-/* Base styles shared by every look. Colours, fonts and radii come from the active theme
-   in src/theme/<look>.css, picked by data-look on <html> (see src/theme/config.ts). */
-@import "../theme/gallery.css";
 @import "../theme/deep-lab.css";
 
 :root {
@@ -70,7 +67,6 @@ button {
   background: var(--accent-soft);
 }
 
-/* faint dot grid behind every page (same in all three projects) */
 body {
   background-image: radial-gradient(color-mix(in srgb, var(--ink) 11%, transparent) 1px, transparent 1.3px);
   background-size: 22px 22px;

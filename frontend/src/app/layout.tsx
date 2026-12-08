@@ -9,18 +9,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  colorScheme: "light dark",
+  colorScheme: "dark",
 };
-
-/* Applies the saved light/dark choice before paint so there is no flash. */
-const themeScript = `try{var t=localStorage.getItem("qss-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-look={THEME} className={fontVariables} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang="en" data-look={THEME} className={fontVariables}>
       <body>{children}</body>
     </html>
   );

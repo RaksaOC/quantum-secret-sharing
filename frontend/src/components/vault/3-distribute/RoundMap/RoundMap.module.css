@@ -1,0 +1,67 @@
+.wrap {
+  display: grid;
+  gap: 10px;
+}
+.block {
+  overflow: hidden;
+  transition-property: height;
+  transition-timing-function: var(--ease);
+}
+.canvas {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+.probes {
+  display: none;
+}
+.test {
+  background: var(--warn);
+}
+.faint {
+  background: var(--faint);
+}
+.accent {
+  background: var(--accent);
+}
+.key {
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+.ok {
+  background: var(--ok);
+}
+.bad {
+  background: var(--bad);
+}
+.drop {
+  background: color-mix(in srgb, var(--muted) 28%, transparent);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-mono);
+}
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.row {
+  display: grid;
+  gap: 6px;
+}
+.rowLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}

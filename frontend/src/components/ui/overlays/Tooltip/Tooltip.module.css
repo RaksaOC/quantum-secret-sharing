@@ -1,0 +1,54 @@
+.tip {
+  position: fixed;
+  z-index: 80;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: var(--bg);
+  box-shadow: var(--pop);
+  pointer-events: none;
+  font-size: 0.82rem;
+}
+.tip::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--arrow) - 6px);
+  width: 10px;
+  height: 10px;
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
+  transform: rotate(45deg);
+}
+.below::before {
+  top: -6px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.above::before {
+  bottom: -6px;
+  border-left: 0;
+  border-top: 0;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.label {
+  font-family: var(--f-mono);
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+}
+.note {
+  margin: 0;
+  color: var(--body);
+  line-height: 1.45;
+}

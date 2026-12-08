@@ -1,17 +1,14 @@
-/* What the backend sends: every JSON response is an ApiResponse<T> (backend/app/schemas/envelope.py),
-   and T is one of the payloads below (backend/app/schemas/vault.py). Same field names as the backend. */
+/* Mirrors backend/app/schemas/envelope.py and vault.py. */
 import type { Basis } from "@/domain/vault";
 
-/** Outcome kinds, the same strings as the backend's Code. */
 export type ApiCode = "ok" | "invalid" | "not_found" | "conflict" | "server";
 
-/** The envelope: the HTTP status and request path, repeated in the body, then the payload or the reason it failed. */
 export interface ApiResponse<T> {
   status: number;
   code: ApiCode;
   path: string;
-  data: T | null; // null on an error
-  message: string | null; // null on success
+  data: T | null;
+  message: string | null;
 }
 
 export interface HealthDto {
@@ -58,7 +55,6 @@ export interface DistributeDto {
   rounds: RoundDto[];
   aborted: boolean;
   reason: "ok" | "spy" | "noise";
-  /** the test passed, but noise left wrong key bits (older sessions lack it) */
   undelivered?: boolean;
   mermin: { S: number; quantum: number; classical: number } | null;
   links: { q_hex: string; accepted: boolean; delivered: boolean }[] | null;
@@ -74,7 +70,6 @@ export interface SealDto {
   deliveries: EnvelopeDto[];
 }
 
-/** GET /vault/{id}: what each step answered last time; null for a step that hasn't run. */
 export interface SessionDto {
   session_id: string;
   filename: string;

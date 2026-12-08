@@ -1,13 +1,9 @@
-"""Aer noise models (Module 4)."""
-
 from qiskit_aer.noise import NoiseModel, ReadoutError, depolarizing_error
 
-# The app's noisy-channel defaults: gate error p, readout error r (the user can move both).
 DEFAULT_P, DEFAULT_R = 0.06, 0.03
 
 
 def build_noise_model(p: float = 0.0, r: float = 0.0) -> NoiseModel | None:
-    """Depolarising error p on every gate, readout error r on every measurement. None = ideal."""
     if not (0 <= p <= 1 and 0 <= r <= 1):
         raise ValueError("Gate and readout error probabilities must be between 0 and 1")
     if p == r == 0:

@@ -44,9 +44,6 @@ Sessions are kept in Postgres when `backend/.env` sets `QSS_DATABASE_URL` and `Q
 `.env.example`; `make data-key` prints a key). Without them the backend keeps sessions in memory, and they
 are gone when it restarts.
 
-The vault uses the FastAPI backend by default, in Docker too. `NEXT_PUBLIC_DATA_SOURCE=mock make frontend`
-runs it in the browser with no backend, and the page then shows a "Mock mode" banner.
-
 Run `make test` for the backend (`make test-db` to include the Postgres tests) and `make typecheck` for the frontend.
 
 ## Layout
@@ -54,11 +51,11 @@ Run `make test` for the backend (`make test-db` to include the Postgres tests) a
 ```
 frontend/                     Next.js and Motion
   src/app/                    routes and shared styles
-  src/components/             onboarding, vault steps, and UI components
+  src/components/             vault steps and UI components
   src/hooks/                  vault workflow and health state
   src/domain/                 vault types, protocol summaries, and formatting
-  src/services/               contracts and API/mock selection
-  src/data/{api,mock,shared}/  FastAPI adapter, mock adapter, and sample files
+  src/services/               contracts and the API services
+  src/data/{api,shared}/      FastAPI adapter and sample files
   next.config.ts              forwards /api/* to FastAPI
 
 backend/                      FastAPI, Qiskit Aer, and cryptography
@@ -97,7 +94,7 @@ it can act on the vault: there are no accounts yet.
 
 | Piece | State |
 |---|---|
-| Onboarding, health check, and API/mock switch | Implemented |
+| Health check | Implemented |
 | Vault creation, reconstruction, unlock, and audit | Implemented |
 | All-holder HBB and targeted Eve | Implemented |
 | Any-k Shamir over HBB and ML-KEM links | Implemented |

@@ -1,10 +1,3 @@
-"""The envelope every JSON response comes in: what happened, where, and the payload.
-
-    {"status": 200, "code": "ok", "path": "/api/vault/create", "data": {...}, "message": null}
-    {"status": 409, "code": "conflict", "path": "/api/vault/ab12/unlock", "data": null,
-     "message": "Reconstruct the key successfully before unlocking"}
-"""
-
 from typing import Literal
 
 from pydantic import BaseModel

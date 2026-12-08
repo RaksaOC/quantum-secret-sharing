@@ -1,9 +1,3 @@
-"""FastAPI entry point.
-
-Run with:  uv run uvicorn app.main:app --reload --port 8000
-Docs:      http://localhost:8000/docs
-"""
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 

@@ -61,7 +61,6 @@ def test_all_holders_reconstruct_and_unlock(client, vault):
         "opened",
         "refused",
     ]
-    # each attempt to come together says who came
     assert events[3]["came"] == [h["name"] for h in HOLDERS[:2]]
     assert events[4]["came"] == [h["name"] for h in HOLDERS[:3]]
 
@@ -118,8 +117,7 @@ def test_measured_link_key_mismatch_aborts(client, vault, monkeypatch):
 
     def alter_measured_key(n, **options):
         result = run_protocol(n, **options)
-        measured = result.shares[0]
-        result.shares[0] = bytes([measured[0] ^ 1]) + measured[1:]
+        result.key_round_list[0].results[1] ^= 1
         return result
 
     monkeypatch.setattr(vault_service, "run_protocol", alter_measured_key)
@@ -142,7 +140,8 @@ def test_keygen_and_seal_report_public_keys_and_envelopes(client, vault):
         assert not d["aborted"]
         kem = data(client.post(f"{url}/keygen"))
         assert kem["vault"]["owner"] == "vault" and kem["vault"]["ek_bytes"] == 1184
-        assert [k["owner"] for k in kem["holders"]] == ["h1", "h2", "h3"]
+        owners = ["h1", "h2", "h3"] if rule == "threshold" else []
+        assert [k["owner"] for k in kem["holders"]] == owners
         assert all(len(k["ek_head_hex"]) == 32 for k in kem["holders"])
         if rule == "threshold":
             sealed = data(client.post(f"{url}/seal"))["deliveries"]
@@ -177,6 +176,20 @@ def test_light_noise_passes_the_test_but_gives_no_shares(client, vault):
     options = {"noise": "high", "p": 0.01, "r": 0.01, "suppress": True}
     distribution = data(client.post(f"{url}/distribute", json={"holders": HOLDERS[:3], "seed": 42, **options}))
     checks = [r for r in distribution["rounds"] if r["check"]]
-    assert sum(r["error"] for r in checks) / len(checks) <= 0.11      # the test alone would accept
+    assert sum(r["error"] for r in checks) / len(checks) <= 0.11
     assert distribution["aborted"] and distribution["reason"] == "noise" and distribution["undelivered"]
     assert distribution["shares"] is None
+
+
+def test_threshold_way_back_needs_the_link_key(client, vault):
+    store, created, url = vault
+    client.post(f"{url}/distribute", json={"holders": HOLDERS[:3], "rule": "threshold", "k": 2, "seed": 7})
+    client.post(f"{url}/keygen")
+    client.post(f"{url}/seal")
+    assert data(client.post(f"{url}/reconstruct", json={"present": ["h1", "h2"]}))["ok"]
+    with store.edit(created["session_id"]) as session:
+        y, q = session.pending[1]
+        session.pending[1] = (y, bytes(len(q)))
+    back = data(client.post(f"{url}/reconstruct", json={"present": ["h1", "h2"]}))
+    assert not back["ok"]
+    assert [e["opened"] for e in back["envelopes"]] == [False, True]

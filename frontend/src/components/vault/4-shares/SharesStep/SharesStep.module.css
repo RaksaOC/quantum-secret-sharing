@@ -1,0 +1,143 @@
+.wrap {
+  display: grid;
+  gap: 18px;
+}
+.eqRow {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px 20px;
+  border-radius: var(--r-card);
+  background: var(--card);
+  text-align: center;
+}
+.explain {
+  max-width: 70ch;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.eq {
+  font-size: 1.15rem;
+  color: var(--ink);
+}
+.shares {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.share {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.who {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+}
+.who b {
+  min-width: 0;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.label {
+  font-family: var(--f-label);
+  text-transform: var(--label-tt);
+  letter-spacing: var(--label-track);
+  font-size: calc(0.72rem * var(--label-scale));
+  color: var(--muted);
+}
+.who .label {
+  white-space: nowrap;
+  font-family: var(--f-mono);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.eqMath {
+  font-size: 1.5rem;
+}
+
+.byte {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  padding: 18px 20px;
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.byteHead {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.byteNote {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.coeffs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+}
+.coeffs > div {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.coeffs dt {
+  font-size: 1.1rem;
+}
+.coeffs dd {
+  margin: 0;
+  font-family: var(--f-mono);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.coeffs small,
+.points small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+.curve {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.curveMath {
+  font-size: 1.25rem;
+}
+.points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.points li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--bg);
+  font-size: 1.05rem;
+}

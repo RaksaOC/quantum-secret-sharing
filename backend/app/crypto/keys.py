@@ -1,5 +1,4 @@
 def bits_to_bytes(bits: list[int]) -> bytes:
-    """Pack a list of 0/1 into bytes, most significant bit first."""
     if len(bits) % 8:
         raise ValueError(f"need a multiple of 8 bits, got {len(bits)}")
     if any(b not in (0, 1) for b in bits):

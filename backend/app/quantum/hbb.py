@@ -1,19 +1,3 @@
-"""Hillery–Bužek–Berthiaume (HBB) secret sharing for N holders (Module 2).
-
-One round: make |GHZ_{N+1}>, the vault keeps qubit 0, holder i gets qubit i, everyone
-measures in a random X/Y basis, bases are announced, results stay private.
-
-The protocol: run rounds, sift (even number of Y), spend a random quarter of the kept
-rounds as public check rounds (error rate e), and turn the rest into key material:
-
-    R  = the vault's bits, each XOR-ed with its round's known parity   (R = r_1 ⊕ … ⊕ r_N)
-    M  = K ⊕ R                                                         (public mask)
-    share_1 = M ⊕ r_1,   share_i = r_i  (i > 1)                        →  ⊕ shares = K
-
-So the rounds lock a key K that already exists (the one that encrypted the file), and K
-itself never travels.
-"""
-
 import random
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -63,14 +47,11 @@ def run_rounds(
     attack=None,
     suppress: bool = False,
 ) -> list[RawRound]:
-    """Many rounds in few Aer jobs: one circuit per (basis combination, Eve's choice),
-    shots = how often that combination was drawn. Same statistics as one job per round,
-    about 10× faster."""
     n = n_participants + 1
     # Draw every round's bases first, then Eve's choice per round: this order is what makes a seed repeat a run.
     all_bases = [random_bases(n, rng) for _ in range(n_rounds)]
     choices = [attack.choose(rng) if attack is not None else None for _ in range(n_rounds)]
-    groups: dict[tuple, list[int]] = defaultdict(list)          # (bases, choice) → round indices, in order
+    groups: dict[tuple, list[int]] = defaultdict(list)
     for i in range(n_rounds):
         groups[(tuple(all_bases[i]), choices[i])].append(i)
 
@@ -79,22 +60,21 @@ def run_rounds(
     for (combo, choice), idxs in groups.items():
         qc = build_ghz(n)
         if attack is not None:
-            attack.apply(qc, choice)                             # Eve acts before the holders measure
+            attack.apply(qc, choice)
         apply_measurement_bases(qc, list(combo), suppress)
         job = sim.run(qc, shots=len(idxs), memory=True, seed_simulator=rng.randrange(2**31))
-        for idx, s in zip(idxs, job.result().get_memory()):     # shot k belongs to round idxs[k]: keep the order
+        for idx, s in zip(idxs, job.result().get_memory()):
             results[idx] = bits_from_string(holder_part(s, n), n)
     return [RawRound(i, all_bases[i], results[i]) for i in range(n_rounds)]
 
 
 def key_and_shares(key_rounds: list[RawRound], n_participants: int, key: bytes) -> tuple[bytes, list[bytes]]:
-    """Mask M and the holders' shares; the shares XOR to `key`."""
     if len(key_rounds) != len(key) * 8:
         raise ValueError(f"a {len(key)}-byte key needs {len(key) * 8} key rounds, got {len(key_rounds)}")
-    R = bits_to_bytes([r.results[0] ^ expected_parity(r.bases) for r in key_rounds])   # R_j = d_j ⊕ p_j
+    R = bits_to_bytes([r.results[0] ^ expected_parity(r.bases) for r in key_rounds])
     rs = [bits_to_bytes([r.results[i] for r in key_rounds]) for i in range(1, n_participants + 1)]
-    mask = xor_bytes(key, R)                                                           # M = K ⊕ R, public
-    return mask, [xor_bytes(mask, rs[0]), *rs[1:]]                                     # share_1 = M ⊕ r_1, share_i = r_i
+    mask = xor_bytes(key, R)
+    return mask, [xor_bytes(mask, rs[0]), *rs[1:]]
 
 
 def run_protocol(
@@ -111,13 +91,6 @@ def run_protocol(
     n_rounds: int = 1024,
     max_rounds: int = 50_000,
 ) -> HbbResult:
-    """Run rounds until there are enough key rounds for K, then sift, check and make shares.
-
-    One random source for everything, drawn in a fixed order: K (unless given), then each batch's
-    bases, Eve's choices, the simulator seeds and the check coins. So `seed` repeats a run exactly.
-    `check` holds the check rounds (Mermin S needs them) and `key_round_list` every key round
-    (the vault marks disturbed key rounds); only the first `key_bits` of them make R.
-    """
     if n_participants < 1:
         raise ValueError("HBB needs at least one holder")
     rng = rng if rng is not None else new_rng(seed)

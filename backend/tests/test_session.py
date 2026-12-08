@@ -1,5 +1,3 @@
-"""The session: read back after a reload, deleted to start over, and stored without plain secrets."""
-
 import base64
 
 import pytest
@@ -41,12 +39,10 @@ def test_snapshot_gives_back_every_step_and_drops_undone_ones(client, vault):
     snap = data(client.get(url))
     assert (snap["distribute"], snap["keygen"], snap["seal"], snap["reconstruct"]) == (dist, keys, sealed, rebuilt)
 
-    # new key pairs undo the sealing and the reconstruction that used the old ones
     data(client.post(f"{url}/keygen"))
     snap = data(client.get(url))
     assert snap["keygen"] is not None and snap["seal"] is None and snap["reconstruct"] is None
 
-    # a new distribution undoes everything after it
     data(client.post(f"{url}/distribute", json={"holders": HOLDERS, "rule": "all", "k": 3}))
     snap = data(client.get(url))
     assert snap["distribute"] is not None and snap["keygen"] is None
@@ -57,7 +53,7 @@ def test_start_over_deletes_the_vault(client, vault):
     assert data(client.delete(url)) is None
     gone = client.get(url)
     assert gone.status_code == 404 and gone.json()["code"] == "not_found"
-    assert client.delete(url).status_code == 200  # already gone: still fine
+    assert client.delete(url).status_code == 200
 
 
 def test_upload_cap(client, store, monkeypatch):
@@ -67,7 +63,6 @@ def test_upload_cap(client, store, monkeypatch):
     assert response.status_code == 413 and response.json()["code"] == "invalid"
 
 
-# ── Postgres only ─────────────────────────────────────────────────────────────────────────
 @pytest.fixture
 def pg_vault(client, pg_engine):
     store = PostgresSessionStore(pg_engine, DATA_KEY)

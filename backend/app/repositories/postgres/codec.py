@@ -1,6 +1,3 @@
-"""Domain objects ↔ rows. Every secret goes through `AtRest`, AES-256-GCM under the server's data key, with the
-row it belongs to as associated data, so an encrypted value copied into another row will not open."""
-
 import base64
 import binascii
 import json
@@ -16,7 +13,6 @@ NONCE = 12
 
 
 class AtRest:
-    """Seals and opens the bytes the database keeps."""
 
     def __init__(self, data_key: str) -> None:
         try:
@@ -56,7 +52,6 @@ def _bytes(h: str | None) -> bytes | None:
 
 
 def _seed(dk: MLKEM768PrivateKey | None) -> str | None:
-    """An ML-KEM private key is kept as its 64-byte seed; from_seed_bytes rebuilds the same key pair."""
     return None if dk is None else dk.private_bytes_raw().hex()
 
 

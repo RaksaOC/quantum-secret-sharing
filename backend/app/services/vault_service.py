@@ -1,18 +1,3 @@
-"""The vault, end to end. This is Module 5's create_vault / request_access, split into the
-web app's steps and wired to the quantum layer:
-
-    create        QRNG → K (256 bits) → AES-256-GCM(PDF, aad = filename)
-    distribute    all-N:  GHZ/HBB over N+1 qubits locks K into N shares (mask M = K ⊕ R)
-                  any-k:  Shamir(K) → per holder: a 2-qubit HBB link key Q (both ends keep it)
-                  both:   check rounds → e and Mermin S → accept / abort (raw numbers decide)
-    keygen        fresh ML-KEM-768 key pairs for the vault and every holder
-    seal          any-k only: ML-KEM-768 to each holder's ek, L = HKDF(ss ‖ Q) → sealed share, opened
-    reconstruct   each present holder seals their share to the vault (ML-KEM) → XOR or Lagrange → candidate
-    unlock        AES-GCM decrypt with the candidate: right key → the PDF, wrong key → InvalidTag
-
-Each step's answer is kept in session.results, so `snapshot` can give a reloaded page every step back.
-"""
-
 from itertools import zip_longest
 
 from cryptography.exceptions import InvalidTag
@@ -21,6 +6,7 @@ from pydantic import BaseModel
 from app.core.config import get_settings
 from app.core.errors import VaultStateError
 from app.crypto import aes, shamir, xor_split
+from app.crypto.keys import bits_to_bytes
 from app.crypto.pqc import generate_keypair, open_share, seal_share
 from app.crypto.xor_split import xor_bytes
 from app.domain.models import SimHolder, VaultSession
@@ -76,7 +62,6 @@ def _envelope_out(holder_id: str, envelope, opened: bool) -> EnvelopeOut:
     )
 
 
-# ── step 2: create ────────────────────────────────────────────────────────────────────────
 def create(store: SessionStore, filename: str, data: bytes) -> CreateOut:
     rng = new_rng()
     key = rng.randbytes(32)
@@ -100,9 +85,7 @@ def create(store: SessionStore, filename: str, data: bytes) -> CreateOut:
     return out
 
 
-# ── step 3: distribute ────────────────────────────────────────────────────────────────────
 def _rounds_out(res: HbbResult, parties: list[int]) -> list[RoundOut]:
-    """The protocol's rounds in the shape the round explorer shows."""
     checks = {round_.index for round_ in res.check}
     rounds = []
     for round_ in res.rounds:
@@ -123,6 +106,16 @@ def _rounds_out(res: HbbResult, parties: list[int]) -> list[RoundOut]:
             )
         )
     return rounds
+
+
+LINK_KEY_BYTES = 32
+
+
+def _link_key(res: HbbResult) -> tuple[bytes, bytes]:
+    rounds = res.key_round_list[: LINK_KEY_BYTES * 8]
+    vault = bits_to_bytes([r.results[0] ^ expected_parity(r.bases) for r in rounds])
+    holder = bits_to_bytes([r.results[1] for r in rounds])
+    return vault, holder
 
 
 def distribute(store: SessionStore, session_id: str, req: DistributeRequest) -> DistributeOut:
@@ -183,13 +176,12 @@ def distribute(store: SessionStore, session_id: str, req: DistributeRequest) -> 
         link_rounds = []
         for person, (x, share) in zip(req.holders, shamir.split(key, k, n, rng), strict=True):
             holder = SimHolder(person.id, person.name, x)
-            q = rng.randbytes(32)
             attack = InterceptResend((1,)) if x in tapped else None
-            res = run_protocol(1, key=q, attack=attack, **options)
+            res = run_protocol(1, key=bytes(LINK_KEY_BYTES), attack=attack, **options)
+            q, holder_q = _link_key(res)
             link_accepted = verdict(res, threshold)["accept"] and res.check_rounds > 0
-            # The share is sealed later (step 5), once the holder has an ML-KEM key pair.
             if link_accepted:
-                holder.q = res.shares[0]
+                holder.q = holder_q
                 pending[x] = (share, q)
             links.append(
                 LinkOut(q_hex=q.hex(), accepted=link_accepted, delivered=link_accepted and holder.q == q)
@@ -241,31 +233,28 @@ def distribute(store: SessionStore, session_id: str, req: DistributeRequest) -> 
     return out
 
 
-# ── step 5: ML-KEM ────────────────────────────────────────────────────────────────────────
 def keygen(store: SessionStore, session_id: str) -> KeygenOut:
-    """5.1: everyone makes a fresh ML-KEM-768 key pair from a QRNG seed. Private keys stay with their owners."""
     with store.edit(session_id) as session:
         if not session.holders:
             raise VaultStateError("Distribute the shares before making key pairs")
-        rng = new_rng()  # each key pair's 64-byte seed comes from the QRNG
+        rng = new_rng()
         session.vault_dk = generate_keypair(rng)
+        threshold = session.mode == "threshold"
         for holder in session.holders:
-            holder.dk = generate_keypair(rng)
-            if session.mode == "threshold":
-                holder.share = None  # new keys: the share has to be sealed again
+            holder.dk = generate_keypair(rng) if threshold else None
+            if threshold:
+                holder.share = None
         session.candidate = None
-        session.log("keygen", pairs=len(session.holders) + 1)
+        session.log("keygen", pairs=1 + (len(session.holders) if threshold else 0))
         out = KeygenOut(
             vault=_ek_out("vault", session.vault_dk.public_key()),
-            holders=[_ek_out(h.id, h.ek) for h in session.holders],
+            holders=[_ek_out(h.id, h.ek) for h in session.holders if h.ek is not None],
         )
         _record(session, "keygen", out)
         return out
 
 
 def seal(store: SessionStore, session_id: str) -> SealOut:
-    """5.3, any-k mode: the vault encapsulates to each holder's ek and seals their Shamir share
-    with L = HKDF(ss ‖ q); the holder decapsulates with dk and opens it with their own end of q."""
     with store.edit(session_id) as session:
         if session.mode != "threshold":
             raise VaultStateError("Only any-k mode sends shares out; all-N shares never travel")
@@ -283,7 +272,6 @@ def seal(store: SessionStore, session_id: str) -> SealOut:
         return out
 
 
-# ── step 6: reconstruct ───────────────────────────────────────────────────────────────────
 def reconstruct(
     store: SessionStore, session_id: str, req: ReconstructRequest
 ) -> ReconstructOut:
@@ -299,8 +287,9 @@ def reconstruct(
         for holder in session.holders:
             if holder.id not in present or holder.share is None:
                 continue
-            envelope = seal_share(holder.x, holder.share, ek, session.id)
-            share = open_share(envelope, dk, session.id)
+            vault_q = session.pending[holder.x][1] if session.mode == "threshold" else b""
+            envelope = seal_share(holder.x, holder.share, ek, session.id, holder.q)
+            share = open_share(envelope, dk, session.id, vault_q)
             envelopes.append(_envelope_out(holder.id, envelope, share is not None))
             if share is None or len(share) != 32:
                 refused_share = True
@@ -338,7 +327,6 @@ def reconstruct(
         return out
 
 
-# ── step 7: unlock ────────────────────────────────────────────────────────────────────────
 def unlock(store: SessionStore, session_id: str) -> tuple[str, bytes]:
     with store.edit(session_id) as session:
         if session.candidate is None or session.sealed is None:
@@ -355,13 +343,10 @@ def audit(store: SessionStore, session_id: str) -> list[dict]:
     return [event.copy() for event in store.get(session_id).audit]
 
 
-# ── the session: reload and start over ────────────────────────────────────────────────────
 def snapshot(store: SessionStore, session_id: str) -> SessionOut:
-    """What every step answered last time, so a reloaded page can show them all again."""
     session = store.get(session_id)
     return SessionOut(session_id=session.id, filename=session.filename, **session.results)
 
 
 def delete(store: SessionStore, session_id: str) -> None:
-    """Start over: the vault, its holders and its log are gone. No error if it already was."""
     store.delete(session_id)

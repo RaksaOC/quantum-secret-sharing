@@ -1,11 +1,3 @@
-"""The database tables. Secrets never sit in a plain column: each `secrets` column is AES-256-GCM
-under the server's data key (see codec.py). The encrypted PDF is stored as AES-GCM already gave it.
-
-    vaults         one row per session: file, rule, the sealed PDF, and the vault's secrets
-    holders        one row per participant: name, x, and their secrets (key seed, share, link key)
-    audit_events   what happened, in order; never a key or a share
-"""
-
 from datetime import datetime
 from typing import Any
 

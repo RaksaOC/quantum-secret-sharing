@@ -1,6 +1,3 @@
-"""Sessions in Postgres. `edit` locks the vault's row (SELECT … FOR UPDATE) for the whole request, so two
-requests on one vault run one after the other, as the in-memory lock did; an error rolls everything back."""
-
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -21,7 +18,6 @@ class PostgresSessionStore:
         self.engine = create_engine(database_url, pool_pre_ping=True) if isinstance(database_url, str) else database_url
         self._at_rest = codec.AtRest(data_key)
 
-    # ── reading ──────────────────────────────────────────────────────────────────────────
     def _load(self, db: Session, row: VaultRow) -> VaultSession:
         sealed = None
         if row.sealed_nonce is not None and row.sealed_ciphertext is not None:
@@ -44,7 +40,6 @@ class PostgresSessionStore:
                 raise SessionNotFound(session_id)
             return self._load(db, row)
 
-    # ── writing ──────────────────────────────────────────────────────────────────────────
     def _write(self, db: Session, row: VaultRow, session: VaultSession, logged: int) -> None:
         row.filename = session.filename
         row.mode, row.k = session.mode, session.k

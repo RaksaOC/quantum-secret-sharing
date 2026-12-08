@@ -1,5 +1,3 @@
-"""Mermin test on the check rounds, and the accept/abort rule."""
-
 from collections import defaultdict
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, TypedDict
@@ -17,12 +15,10 @@ class Verdict(TypedDict):
 
 
 def mermin_bounds(n: int) -> tuple[int, int]:
-    """(quantum maximum, classical maximum) of S for n qubits."""
     return 2 ** (n - 1), 2 ** (n // 2)
 
 
 def mermin_value(rounds: "Sequence[RawRound]") -> float:
-    """S from kept rounds, averaged over the basis sets seen. 0.0 for no rounds."""
     if not rounds:
         return 0.0
     by_bases = defaultdict(list)
@@ -36,7 +32,6 @@ def mermin_value(rounds: "Sequence[RawRound]") -> float:
 
 
 def channel_ok(e: float, S: float, n: int, threshold: float | None = None) -> bool:
-    """Accept only if e is within the threshold and S beats the classical maximum (n = 2: e only)."""
     if threshold is None:
         threshold = get_settings().abort_threshold
     if e > threshold:
