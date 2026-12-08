@@ -1,4 +1,5 @@
 # AI-assisted (Claude): debugging of the any-k link-key handling.
+# AI-assisted (Claude Sonnet 5.5): debugging of the ML-KEM steps: explained errors and suggested fixes, which I checked and applied.
 
 from itertools import zip_longest
 
