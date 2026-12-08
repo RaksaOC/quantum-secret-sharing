@@ -1,3 +1,4 @@
+# AI-assisted (ChatGPT-5): drafted tests in the original Module 6 version of this file.
 from itertools import combinations
 
 import pytest
