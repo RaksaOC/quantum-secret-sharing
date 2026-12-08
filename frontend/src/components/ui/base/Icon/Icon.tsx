@@ -1,3 +1,5 @@
+// AI-assisted (Claude): icons as CSS masks over the SVG files in public/icons.
+
 import { cx } from "@/lib/cx";
 import styles from "./Icon.module.css";
 

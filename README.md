@@ -2,138 +2,90 @@
 
 Team 6 capstone for Quantum Computing (lecturer: Ms. HENG Sovanmonynuth).
 
-The vault encrypts a PDF with AES-256-GCM under a 256-bit key. It can distribute that key
-using HBB over an N+1-qubit GHZ state, or use Shamir sharing to let any k of N holders
-reconstruct it. Qiskit Aer simulates the quantum channels. An intercept-and-resend attack
-raises the check-round error rate from around 0% to around 25% and aborts distribution.
+The vault encrypts a PDF with AES-256-GCM under a 256-bit key, then shares that key between N holders: all N
+through HBB on an N+1-qubit GHZ state, or any k of N with Shamir over quantum links and ML-KEM-768. Qiskit Aer
+simulates the quantum channels. An intercept-and-resend attack raises the check-round error rate from about 0% to
+about 25%, and the distribution aborts.
 
-**Scenario:** three founders, Alice, Bob and Charlie, keep a confidential PDF in a vault. Its key is
-split between them, and the PDF opens only when all three agree (or any k of N, if that rule is chosen).
+**Scenario:** Alice, Bob and Charlie keep a confidential PDF in a vault. It opens only when all three agree (or any
+k of N, if that rule is chosen).
 
-**Live:** https://qss.chanraksa.com. Every push to `main` builds the images and deploys them
-(`.github/workflows/images.yml`).
+**Live:** https://qss.chanraksa.com. Every push to `main` builds and deploys the images (`.github/workflows/images.yml`).
+
+## AI Acknowledgment
+
+The students acknowledge the use of ChatGPT and Claude (Sonnet 5.5 and Opus 5.5) to correct grammar and lightly
+restructure the documentation, explain concepts and code, and help debug and refine the user interface. The
+prompts used are "Correct the grammar of this section and tighten its structure without changing the meaning" and
+"Assist in debugging this issue, or suggest a syntax fix or give snippet" The output from these prompts was used to polish the README and notebook text, and to
+guide changes that the students then reviewed and applied to the interface.
+
+For the code, AI assisted only with debugging, explaining code, styling, theming, UI refinements and animations. The students wrote most of the core code (backend), and
+reviewed, tested and verified all AI-assisted parts.
+
+While the students acknowledge the usage of AI, the students maintain that they, Sao Visal, Chey Rotana, Man
+Arafat, Rith Seyhak, Ory Chanraksa and Keo Hengneitong, are the sole creators of this work and take full
+responsibility for the content therein, as outlined in CADT policies.
 
 ## Run it
 
-### With Docker (everything in one command)
+**Docker:**
 
 ```bash
 make data-key                    # once: put the output in backend/.env as QSS_DATA_KEY=…
-export QSS_DB_PASSWORD=…         # the password Compose gives its Postgres
-docker compose up --build        # or: make up
+export QSS_DB_PASSWORD=…
+docker compose up --build        # web app :3200, API docs :8000/docs
 ```
 
-- Web app: http://localhost:3200
-- API docs: http://localhost:8000/docs
-
-Stop with `docker compose down` (or `make down`). The frontend waits for the backend's
-health check before starting, and the backend waits for Postgres and migrates it on start.
-Sessions are kept in the `qss-db` volume. Backend settings can go in `backend/.env` (see `.env.example`).
-
-### Locally (for development, with hot reload)
-
-Needs Node 22+, Python 3.12+, and [uv](https://docs.astral.sh/uv/).
+**Locally** (Node 22+, Python 3.12+, [uv](https://docs.astral.sh/uv/)):
 
 ```bash
 make install
-make db    # needs a local Postgres: creates and migrates the qss and qss_test databases
+make db    # local Postgres: creates and migrates qss and qss_test
 make dev   # backend :8000 + frontend :3200
 ```
 
-Sessions are kept in Postgres when `backend/.env` sets `QSS_DATABASE_URL` and `QSS_DATA_KEY` (see
-`.env.example`; `make data-key` prints a key). Without them the backend keeps sessions in memory, and they
-are gone when it restarts.
-
-Run `make test` for the backend (`make test-db` to include the Postgres tests) and `make typecheck` for the frontend.
+Without `QSS_DATABASE_URL` and `QSS_DATA_KEY` in `backend/.env`, sessions are kept in memory. Run `make test`
+(`make test-db` for the Postgres tests) and `make typecheck`.
 
 ## Layout
 
 ```
-frontend/                     Next.js and Motion
-  src/app/                    routes and shared styles
-  src/components/             vault steps and UI components
-  src/hooks/                  vault workflow and health state
-  src/domain/                 vault types, protocol summaries, and formatting
-  src/services/               contracts and the API services
-  src/data/{api,shared}/      FastAPI adapter and sample files
-  next.config.ts              forwards /api/* to FastAPI
-
-backend/                      FastAPI, Qiskit Aer, and cryptography
-  app/api/routes/             HTTP endpoints and file responses
-  app/schemas/                request and response models
-  app/services/               vault orchestration and other use cases
-  app/quantum/                QRNG, GHZ, HBB, Eve, Mermin checks, and noise
-  app/crypto/                 AES-GCM, XOR, Shamir, and ML-KEM-768 envelopes
-  app/domain/                 vault sessions and simulated holders
-  app/repositories/           the session store: in memory, or Postgres (secrets encrypted at rest)
-  migrations/                 Alembic migrations for the Postgres tables
-  notebooks/                  modules 01–06 and evaluation
-  tests/                      backend regression tests
-
-docker-compose.yml            frontend, backend and Postgres containers
+frontend/src/components/vault/   one folder per vault step (1-upload … 7-unlock), plus shell/ and shared/
+frontend/src/components/ui/      base, controls, math, navigation, overlays
+frontend/src/{domain,hooks,services,data}/   types, the vault workflow, and the API adapter
+backend/app/quantum/             QRNG, GHZ, HBB, sifting, Eve, Mermin, noise
+backend/app/crypto/              AES-GCM, XOR, Shamir, ML-KEM-768
+backend/app/services/            the vault, step by step
+backend/app/repositories/        sessions in memory or Postgres (secrets encrypted at rest)
+backend/notebooks/               modules 01–06 and the evaluation
 ```
 
 ## Vault API
 
-| Request | Input and result |
-|---|---|
-| `POST /api/vault/create` | Upload `file` as multipart form data. Returns the vault ID and encryption details. |
-| `POST /api/vault/{id}/distribute` | Send `holders`, `rule`, and optionally `k`, `eve`, `noise` (`none` or `high`), or `seed`. Returns the round transcript, verdict, and shares on acceptance. |
-| `POST /api/vault/{id}/keygen` | Makes fresh ML-KEM-768 key pairs for the vault and each holder, each from a 64-byte QRNG seed. Returns the public keys. |
-| `POST /api/vault/{id}/seal` | Any-k only: seals each Shamir share with L = HKDF(ss ‖ q) and has its holder open it. Returns one envelope per holder. |
-| `POST /api/vault/{id}/reconstruct` | Send the holder IDs in `present`. Returns whether the reconstructed key passed AES-GCM authentication and met the access rule. |
-| `POST /api/vault/{id}/unlock` | Returns the decrypted PDF inline after successful reconstruction. Returns HTTP 409 if the vault is still locked. |
+`POST /api/vault/create`, then `/{id}/distribute`, `/{id}/keygen`, `/{id}/seal` (any-k), `/{id}/reconstruct` and
+`/{id}/unlock`. `GET /api/vault/{id}` reloads a session, `DELETE` starts over, and `/{id}/audit` lists its events.
+Full details are at `:8000/docs`. A vault ID is 128 random bits, and there are no accounts yet.
 
-| `GET /api/vault/{id}` | The session so far: what each step answered last time, for a page that reloads mid-way. |
-| `DELETE /api/vault/{id}` | Start over: deletes the vault, its holders and its log. |
+## Known limits
 
-`GET /api/vault/{id}/audit` returns the vault's event history. A vault ID is 128 random bits, and anyone who has
-it can act on the vault: there are no accounts yet.
-
-## Status
-
-| Piece | State |
-|---|---|
-| Health check | Implemented |
-| Vault creation, reconstruction, unlock, and audit | Implemented |
-| All-holder HBB and targeted Eve | Implemented |
-| Any-k Shamir over HBB and ML-KEM links | Implemented |
-| Noise sweeps, readout mitigation, randomness tests, scaling, and method comparison | Evaluation only, in Notebooks 04 and 06; not part of the app |
-| Error correction and privacy amplification | Not built: future work |
-| Dishonest holder | Not built: future work |
-
-### Known limits
-
-There is no error correction or key confirmation on the quantum channel, so noise can damage the
-shares even when the check rounds pass.
-
-This is why the app offers only the clean, noisy (`high`) and Eve channels. With mild noise
-(0.5% gate and readout error, a level since removed from the app):
-
-- **All holders:** e is about 4.6%, below the 11% limit, so shares are issued, but they XOR to a
-  wrong key. The AES-GCM tag refuses it at reconstruction: in 10 seeded runs, 10 were accepted and
-  0 opened.
-- **Any k:** the two ends of a damaged link hold different keys, so the vault aborts without issuing
-  shares (10 of 10 runs).
-
-Noise and an eavesdropper look the same to the check rounds; both lead to an abort. Only
-intercept-and-resend is modelled. Everything runs on a simulator. The demo API returns K for display. Participants are
-simulated on the server, so their private keys and shares are stored there, encrypted under `QSS_DATA_KEY`;
-in a real deployment they would stay on each participant's device.
+- There is no error correction on the quantum channel, so noise can damage the shares even when the check rounds
+  pass. The app therefore offers only the clean, noisy and Eve channels.
+- Noise and an eavesdropper look the same to the check rounds; both abort. Only intercept-and-resend is modelled.
+- Everything runs on a simulator. Participants are simulated on the server, so their keys and shares are stored
+  there, encrypted under `QSS_DATA_KEY`. The demo API returns K for display.
 
 ## Validation
 
-| Browser scenario (real backend) | Result |
+| Scenario (real backend) | Result |
 |---|---|
-| All three holders, clean channel | Opened the original PDF, with 0% check-round error |
-| Any two of three holders, clean channel | Opened the original PDF, with 0% check-round error |
-| Eve on Bob's link | Aborted with no shares at 24.2% check-round error |
-| High-noise channel | Aborted with no shares at 28.2% check-round error |
+| All three holders, clean channel | Opened the PDF, 0% check-round error |
+| Any two of three, clean channel | Opened the PDF, 0% check-round error |
+| Eve on Bob's link | Aborted, no shares, 24.2% error |
+| High-noise channel | Aborted, no shares, 28.2% error |
 
-The saved Notebook 06 run (full mode) passed all 88 regression checks, with none pending. In the full security
-sweep, all 20 clean runs were accepted and all 20 intercept-and-resend runs aborted.
-The mean error rate with Eve was 25.3%.
-To reproduce the evaluation, follow the [Notebook 06 run instructions](backend/notebooks/README.md#run-module-6).
+Notebook 06 (full mode) passed all 88 regression checks. All 20 clean runs were accepted and all 20 Eve runs
+aborted, with a mean error rate of 25.3%. See the [Notebook 06 instructions](backend/notebooks/README.md#run-module-6).
 
 ## Owners (from the plan)
 
@@ -147,3 +99,5 @@ To reproduce the evaluation, follow the [Notebook 06 run instructions](backend/n
 - Xiao, Long, Deng & Pan (2004), *Efficient multiparty quantum-secret-sharing schemes*, Phys. Rev. A 69, 052307.
 - Cleve, Gottesman & Lo (1999), *How to share a quantum secret*, PRL 83, 648.
 - Basak et al. (2023), Qiskit implementation of GHZ-based secret sharing.
+
+

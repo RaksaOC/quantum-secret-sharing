@@ -1,5 +1,7 @@
 "use client";
 
+// AI-assisted (Claude): styling and animation refinements; the circuit itself is the students' work.
+
 import { AnimatePresence } from "motion/react";
 import { useMemo } from "react";
 import { GhzMath } from "@/components/ui/math/GhzMath";

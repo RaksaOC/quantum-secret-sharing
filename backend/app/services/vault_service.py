@@ -1,3 +1,5 @@
+# AI-assisted (Claude): debugging of the any-k link-key handling.
+
 from itertools import zip_longest
 
 from cryptography.exceptions import InvalidTag

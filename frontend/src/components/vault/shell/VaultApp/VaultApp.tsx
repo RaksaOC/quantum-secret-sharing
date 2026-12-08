@@ -1,5 +1,7 @@
 "use client";
 
+// AI-assisted (Claude): layout and animation refinements.
+
 import { MotionConfig } from "motion/react";
 import { useState } from "react";
 import { Confirm } from "@/components/ui/overlays/Confirm";

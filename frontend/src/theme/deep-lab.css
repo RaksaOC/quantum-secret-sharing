@@ -1,3 +1,5 @@
+/* AI-assisted (Claude): theming, the dark palette as the only theme. */
+
 :root[data-look="deep-lab"] {
   --f-display: var(--font-space-grotesk), "Space Grotesk", var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --f-body: var(--font-inter), "Inter", Arial, ui-sans-serif, system-ui, sans-serif;
