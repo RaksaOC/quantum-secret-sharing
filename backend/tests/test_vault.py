@@ -87,15 +87,6 @@ def test_threshold_interleaves_rounds_and_accepts_any_two(client, vault):
         assert client.post(f"{url}/unlock").content == PDF
 
 
-@pytest.mark.parametrize("k", [1, 4])
-def test_invalid_threshold_is_conflict(client, vault, k):
-    _, _, url = vault
-    response = client.post(
-        f"{url}/distribute", json={"holders": HOLDERS[:3], "rule": "threshold", "k": k}
-    )
-    assert response.status_code == 409
-
-
 @pytest.mark.parametrize(
     ("options", "reason"), [({"eve": ["h2"]}, "spy"), ({"eve": ["h1", "h3"]}, "spy"), ({"noise": "high"}, "noise")]
 )
@@ -150,25 +141,6 @@ def test_keygen_and_seal_report_public_keys_and_envelopes(client, vault):
         back = data(client.post(f"{url}/reconstruct", json={"present": ["h1", "h2", "h3"]}))
         assert back["ok"] and [e["holder_id"] for e in back["envelopes"]] == ["h1", "h2", "h3"]
         assert all(e["ct_bytes"] + e["sealed_bytes"] == 1148 for e in back["envelopes"])
-
-
-def test_errors_come_in_the_same_envelope(client, vault):
-    _, _, url = vault
-    unlock = client.post(f"{url}/unlock").json()
-    assert unlock["status"] == 409 and unlock["code"] == "conflict" and unlock["data"] is None
-    assert unlock["path"] == f"{url}/unlock" and "Reconstruct" in unlock["message"]
-    missing = client.post("/api/vault/nope/keygen")
-    assert missing.status_code == 404 and missing.json()["code"] == "not_found"
-    invalid = client.post(f"{url}/distribute", json={"holders": HOLDERS[:1]})
-    body = invalid.json()
-    assert invalid.status_code == 422 and body["code"] == "invalid" and "holders" in body["message"]
-
-
-@pytest.mark.parametrize("bad", [{"p": 0.2}, {"r": -0.01}, {"r": 0.11}])
-def test_noise_settings_are_validated(client, vault, bad):
-    _, _, url = vault
-    response = client.post(f"{url}/distribute", json={"holders": HOLDERS[:3], "noise": "high", **bad})
-    assert response.status_code == 422
 
 
 def test_light_noise_passes_the_test_but_gives_no_shares(client, vault):

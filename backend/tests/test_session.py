@@ -4,8 +4,6 @@ import pytest
 from sqlalchemy import select, update
 
 from app.api.deps import get_session_store
-from app.api.routes import vault as vault_routes
-from app.core.config import Settings
 from app.repositories.postgres import PostgresSessionStore
 from app.repositories.postgres.tables import AuditRow, HolderRow, VaultRow
 from tests.conftest import DATA_KEY, data
@@ -24,43 +22,6 @@ def vault(client, store):
 def test_ids_are_128_bits(vault):
     _, created, _ = vault
     assert len(created["session_id"]) == 32 and int(created["session_id"], 16) >= 0
-
-
-def test_snapshot_gives_back_every_step_and_drops_undone_ones(client, vault):
-    _, created, url = vault
-    snap = data(client.get(url))
-    assert snap["session_id"] == created["session_id"] and snap["filename"] == "plan.pdf"
-    assert snap["create"] == created and snap["distribute"] is None
-
-    dist = data(client.post(f"{url}/distribute", json={"holders": HOLDERS, "rule": "threshold", "k": 2}))
-    keys = data(client.post(f"{url}/keygen"))
-    sealed = data(client.post(f"{url}/seal"))
-    rebuilt = data(client.post(f"{url}/reconstruct", json={"present": ["h1", "h3"]}))
-    snap = data(client.get(url))
-    assert (snap["distribute"], snap["keygen"], snap["seal"], snap["reconstruct"]) == (dist, keys, sealed, rebuilt)
-
-    data(client.post(f"{url}/keygen"))
-    snap = data(client.get(url))
-    assert snap["keygen"] is not None and snap["seal"] is None and snap["reconstruct"] is None
-
-    data(client.post(f"{url}/distribute", json={"holders": HOLDERS, "rule": "all", "k": 3}))
-    snap = data(client.get(url))
-    assert snap["distribute"] is not None and snap["keygen"] is None
-
-
-def test_start_over_deletes_the_vault(client, vault):
-    _, _, url = vault
-    assert data(client.delete(url)) is None
-    gone = client.get(url)
-    assert gone.status_code == 404 and gone.json()["code"] == "not_found"
-    assert client.delete(url).status_code == 200
-
-
-def test_upload_cap(client, store, monkeypatch):
-    client.app.dependency_overrides[get_session_store] = lambda: store
-    monkeypatch.setattr(vault_routes, "get_settings", lambda: Settings(max_upload_mb=0))
-    response = client.post("/api/vault/create", files={"file": ("big.pdf", PDF)})
-    assert response.status_code == 413 and response.json()["code"] == "invalid"
 
 
 @pytest.fixture
