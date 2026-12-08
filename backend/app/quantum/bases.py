@@ -1,4 +1,5 @@
-# AI-assisted (ChatGPT): Qiskit syntax for using a single U gate for Y-basis suppression.
+# AI-assisted (ChatGPT): debugging of the X/Y rotations and the parity rule.
+
 import math
 import random
 
