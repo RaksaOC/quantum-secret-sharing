@@ -1,3 +1,5 @@
+# AI-assisted (ChatGPT): debugging of the X/Y rotations and the parity rule.
+
 import math
 import random
 
