@@ -20,7 +20,7 @@ prompts used are "Correct the grammar of this section and tighten its structure 
 "Assist in debugging this issue, or suggest a syntax fix or give snippet" The output from these prompts was used to polish the README and notebook text, and to
 guide changes that the students then reviewed and applied to the interface.
 
-For the code, AI assisted only with debugging, explaining code, styling, theming, UI refinements and animations. The students wrote most of the core code (backend), and
+For the code, AI assisted only with debugging, explaining code, styling, theming, UI refinements and animations, generic components (mostly on the frontend). The students wrote most of the core code (backend), and
 reviewed, tested and verified all AI-assisted parts.
 
 While the students acknowledge the usage of AI, the students maintain that they, Sao Visal, Chey Rotana, Man
