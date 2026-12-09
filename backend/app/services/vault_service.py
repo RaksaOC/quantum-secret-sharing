@@ -9,7 +9,6 @@ from pydantic import BaseModel
 from app.core.config import get_settings
 from app.core.errors import VaultStateError
 from app.crypto import aes, shamir, xor_split
-from app.crypto.keys import bits_to_bytes
 from app.crypto.pqc import generate_keypair, open_share, seal_share
 from app.crypto.xor_split import xor_bytes
 from app.domain.models import SimHolder, VaultSession
@@ -114,13 +113,6 @@ def _rounds_out(res: HbbResult, parties: list[int]) -> list[RoundOut]:
 LINK_KEY_BYTES = 32
 
 
-def _link_key(res: HbbResult) -> tuple[bytes, bytes]:
-    rounds = res.key_round_list[: LINK_KEY_BYTES * 8]
-    vault = bits_to_bytes([r.results[0] ^ expected_parity(r.bases) for r in rounds])
-    holder = bits_to_bytes([r.results[1] for r in rounds])
-    return vault, holder
-
-
 def distribute(store: SessionStore, session_id: str, req: DistributeRequest) -> DistributeOut:
     session = store.get(session_id)
     key = session.key
@@ -180,8 +172,9 @@ def distribute(store: SessionStore, session_id: str, req: DistributeRequest) -> 
         for person, (x, share) in zip(req.holders, shamir.split(key, k, n, rng), strict=True):
             holder = SimHolder(person.id, person.name, x)
             attack = InterceptResend((1,)) if x in tapped else None
-            res = run_protocol(1, key=bytes(LINK_KEY_BYTES), attack=attack, **options)
-            q, holder_q = _link_key(res)
+            q = rng.randbytes(LINK_KEY_BYTES)  # the link key, from the QRNG, carried over the link
+            res = run_protocol(1, key=q, attack=attack, **options)
+            holder_q = res.shares[0]  # what the holder's results rebuild: q when the link is clean
             link_accepted = verdict(res, threshold)["accept"] and res.check_rounds > 0
             if link_accepted:
                 holder.q = holder_q

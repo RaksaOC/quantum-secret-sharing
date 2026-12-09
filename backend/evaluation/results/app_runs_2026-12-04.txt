@@ -1,0 +1,28 @@
+# Original output of the three app-level runs, 4 December 2026 (11:21-11:22), copied from the
+# session log. They ran outside git, through the API on localhost:8000, with the sample PDF
+# frontend/public/samples/board-minutes-2026-11.pdf. app_runs.py rebuilds the same runs.
+
+== 1. Recorded run, seed 2026 (Table 6)
+Clean: 0 of 119 = 0.0%  S=8.00  aborted=False reason=ok undelivered=False
+Eve on Bob: 25 of 110 = 22.7%  S=4.15  aborted=True reason=spy undelivered=False
+Heavy noise: 21 of 119 = 17.6%  S=4.99  aborted=True reason=noise undelivered=False
+Heavy noise + suppression: 19 of 119 = 16.0%  S=5.29  aborted=True reason=noise undelivered=False
+Eve on Bob 2-of-3: aborted=True reason=spy
+   (Bob's link: 37 of 115 checks failed = 32.2%; from the same seed-2026 run on 3 December 2026,
+    link1 0/151, link2 37/115, link3 0/139)
+
+== 2. Heavy noise (p = 6%, r = 3%) over seeds 2026-2045
+suppress False mean 27.0% min 17.6% max 36.2%
+suppress True mean 24.9% min 16.0% max 35.4%
+
+== 3. Suppression sweep over seeds 2026-2045 (three holders, 1,024 rounds)
+p=1% r=0% sup=False e=5.0% S=7.18 pass=20/20 delivered=0/20
+p=1% r=0% sup=True  e=4.2% S=7.32 pass=20/20 delivered=0/20
+p=2% r=0% sup=False e=9.4% S=6.49 pass=15/20 delivered=0/20
+p=2% r=0% sup=True  e=8.1% S=6.70 pass=19/20 delivered=0/20
+p=3% r=0% sup=False e=13.7% S=5.79 pass=2/20 delivered=0/20
+p=3% r=0% sup=True  e=11.3% S=6.18 pass=8/20 delivered=0/20
+p=4% r=0% sup=False e=17.3% S=5.22 pass=1/20 delivered=0/20
+p=4% r=0% sup=True  e=14.2% S=5.72 pass=1/20 delivered=0/20
+p=6% r=3% sup=False e=27.0% S=3.68 pass=0/20 delivered=0/20
+p=6% r=3% sup=True  e=24.9% S=4.03 pass=0/20 delivered=0/20

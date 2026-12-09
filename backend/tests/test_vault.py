@@ -103,16 +103,17 @@ def test_aborted_vault_issues_no_shares(client, vault, options, reason):
     assert data(client.get(f"{url}/audit"))[-1]["event"] == "aborted"
 
 
-def test_measured_link_key_mismatch_aborts(client, vault, monkeypatch):
+def test_link_key_mismatch_aborts(client, vault, monkeypatch):
     store, created, url = vault
     run_protocol = vault_service.run_protocol
 
-    def alter_measured_key(n, **options):
+    def alter_rebuilt_key(n, **options):
         result = run_protocol(n, **options)
-        result.key_round_list[0].results[1] ^= 1
+        share = result.shares[0]
+        result.shares[0] = bytes([share[0] ^ 1]) + share[1:]  # the holder rebuilds a different Q
         return result
 
-    monkeypatch.setattr(vault_service, "run_protocol", alter_measured_key)
+    monkeypatch.setattr(vault_service, "run_protocol", alter_rebuilt_key)
     distribution = data(
         client.post(f"{url}/distribute", json={"holders": HOLDERS[:3], "rule": "threshold", "seed": 42})
     )
